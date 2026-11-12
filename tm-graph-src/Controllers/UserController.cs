@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using tm_graph_src;
+using tm_graph_src.Binders;
 using tm_graph_src.Exceptions;
 using tm_graph_src.Options;
 using tm_graph_src.Services;
@@ -27,19 +28,20 @@ namespace tm_graph_src.Controllers
         public const string VerificationPath = "api/user/verification";
         
         [HttpGet("me")]
-        public async Task<IActionResult> GetUser(User user)
+        public async Task<IActionResult> GetUser([CurrentUser]User user)
         {
             return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
         }
 
         [HttpPost("username")]
-        public async Task<IActionResult> ChangeUsername(User user, 
+        public async Task<IActionResult> ChangeUsername(
             [FromBody] 
             [RegularExpression(RegularExpressions.UsernameRegex, ErrorMessage = "Invalid username")] 
-            string username
+            string username, 
+            [CurrentUser(TrackingMode.Track)]
+            User user
             )
         {
-            user = await appDbContext.Users.FirstOrDefaultAsync(u => u.Id == user.Id);
             await uniquenessVerifierService.UserNameUnique(username, EmailVerificationReason.Registration);
             user.Username = username;
             await appDbContext.SaveChangesAsync();
@@ -47,7 +49,7 @@ namespace tm_graph_src.Controllers
         }
         
         [HttpPost("verification")]
-        public async Task<IActionResult> VerifyUser(User user)
+        public async Task<IActionResult> VerifyUser([CurrentUser]User user)
         {
             var token = await emailVerificationService.InitiateVerification(user, EmailVerificationReason.AccountEditing);
             Response.Cookies.Append(VerificationCookieName, token, new CookieOptions()

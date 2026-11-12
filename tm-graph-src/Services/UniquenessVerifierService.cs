@@ -27,19 +27,19 @@ public class UniquenessVerifierService(IUserStore userStore, EmailVerificationSe
         await UserNameUnique(userDto.Username, reason);
     }
 
-    public async Task UserNameUnique(string username, EmailVerificationReason reason)
+    public async Task UserNameUnique(string username, EmailVerificationReason checkedQueue)
     {
         var usernameRegistered = await userStore.UsernameExistsAsync(username);
         if (usernameRegistered) throw new ConflictException("User with this username already exists");
-        var usernamePending = await emailVerificationService.UsernamePending(username, reason);
+        var usernamePending = await emailVerificationService.UsernamePending(username, checkedQueue);
         if (usernamePending) throw new ConflictException("User with this username is already pending");
     }
 
-    public async Task EmailUnique(string email, EmailVerificationReason reason)
+    public async Task EmailUnique(string email, EmailVerificationReason checkedQueue)
     {
         var emailRegistered = await userStore.EmailExistsAsync(email);
         if (emailRegistered) throw new ConflictException("User with this email already exists");
-        var emailPending = await emailVerificationService.EmailPending(email, reason);
+        var emailPending = await emailVerificationService.EmailPending(email, checkedQueue);
         if (emailPending) throw new ConflictException("User with this email is already pending");
     }
 
