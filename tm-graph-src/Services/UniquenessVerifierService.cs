@@ -24,15 +24,26 @@ public class UniquenessVerifierService(AppDbContext appDbContext, EmailVerificat
     /// </exception>
     public async Task UserUnique(CreateUserDto userDto, EmailVerificationReason reason)
     {
-        var emailRegistered = await appDbContext.Users.AnyAsync(u => u.Email == userDto.Email);
-        var usernameRegistered = await appDbContext.Users.AnyAsync(u => u.Username == userDto.Username);
-
-        var emailPending = await emailVerificationService.EmailPending(userDto.Email, reason);
-        var usernamePending = await emailVerificationService.UsernamePending(userDto.Username, reason);
-
-        if (emailRegistered) throw new ConflictException("User with this email already exists");
+        await EmailUnique(userDto.Email, reason);
+        await UserNameUnique(userDto.Username, reason);
+    }
+    
+    public async Task UserNameUnique(string username, EmailVerificationReason checkedQueue)
+    {
+        var usernameRegistered = await appDbContext.Users.AnyAsync(u => u.Username == username);
         if (usernameRegistered) throw new ConflictException("User with this username already exists");
-        if (emailPending) throw new ConflictException("User with this email is already pending");
+        var usernamePending = await emailVerificationService.UsernamePending(username, checkedQueue);
         if (usernamePending) throw new ConflictException("User with this username is already pending");
     }
+
+    public async Task EmailUnique(string email, EmailVerificationReason checkedQueue)
+    {
+        var emailRegistered = await appDbContext.Users.AnyAsync(u => u.Email == email);
+        if (emailRegistered) throw new ConflictException("User with this email already exists");
+        var emailPending = await emailVerificationService.EmailPending(email, checkedQueue);
+        if (emailPending) throw new ConflictException("User with this email is already pending");
+    }
+    
+    
+    
 }

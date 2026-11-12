@@ -1,11 +1,15 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.EntityFrameworkCore;
 using tm_graph_src.Exceptions;
 using tm_graph_src.Options;
+using tm_graph.Types;
 
 namespace tm_graph_src.Binders;
 
-public class UserBinder : IModelBinder
+public class UserBinder(AppDbContext appDbContext) : IModelBinder
 {
     /// <summary>
     /// Binds a model from the current HTTP context, mapping the context's user item to the specified model if available.
@@ -27,6 +31,13 @@ public class UserBinder : IModelBinder
         if (maybeUser is null) throw new InternalServerErrorException("Authentication failed");
         if (maybeUser is User user)
         {
+            var entry = appDbContext.Entry(user);
+            entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = _trackingMode(bindingContext) switch
+            {
+                TrackingMode.NoTrack => EntityState.Detached,
+                TrackingMode.Track => EntityState.Unchanged
+            };
             bindingContext.Result = ModelBindingResult.Success(user);
             return Task.CompletedTask;
         }
@@ -35,6 +46,19 @@ public class UserBinder : IModelBinder
             throw new InternalServerErrorException("Authentication data was overwritten");
         }
     }
+
+
+    private TrackingMode _trackingMode(ModelBindingContext modelBindingContext)
+    {
+        var metadata = modelBindingContext.ModelMetadata;
+        if (metadata.MetadataKind == ModelMetadataKind.Parameter &&
+            metadata is DefaultModelMetadata defaultModelMetadata
+            && defaultModelMetadata.Attributes.ParameterAttributes?.OfType<CurrentUserAttribute>().FirstOrDefault() 
+                is { } currentUserAttribute) return currentUserAttribute.TrackingMode;
+        throw new NullReferenceException($"No {nameof(CurrentUserAttribute)} attribute");
+    }
+    
+    
 }
 
 public class UserBinderProvider : IModelBinderProvider
@@ -48,3 +72,19 @@ public class UserBinderProvider : IModelBinderProvider
         return null;
     }
 }
+
+[AttributeUsage(AttributeTargets.Parameter)]
+public class CurrentUserAttribute : ModelBinderAttribute<UserBinder>
+{
+
+    public TrackingMode TrackingMode { get; init; }
+
+    public CurrentUserAttribute(TrackingMode trackingMode = TrackingMode.NoTrack)
+    {
+        TrackingMode = trackingMode;
+        BindingSource = BindingSource.Special;
+    }
+    
+
+};
+

@@ -32,7 +32,7 @@ public class TypedCacheService<TKey, TValue>(IMemoryCache cache): ITypedCache<TK
 
 
         
-public interface ITypedCache<TKey, TValue>
+public interface ITypedCache<TKey, TValue>  
 {
     
     public ValueTask<TValue?> PopValue(TKey key);

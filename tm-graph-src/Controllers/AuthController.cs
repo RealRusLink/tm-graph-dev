@@ -21,9 +21,6 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
     private const string ConfirmPath = "/api/auth/confirm";
     private const string LoginErrorMessage = "Wrong identifier or password";
 
-    private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
-    private static readonly Regex UsernameRegex = new(@"^[a-zA-Z0-9_]+$");
-
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] CreateUserDto userDto)
     {
@@ -74,11 +71,11 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
     {
         var identifier = loginDto.Identifier.Trim();
         User? user;
-        if (EmailRegex.IsMatch(identifier))
+        if (Regex.IsMatch(identifier, RegularExpressions.EmailRegex))
         {
             user = await appDbContext.Users.FirstOrDefaultAsync((u) => u.Email == identifier.ToLowerInvariant());
         }
-        else if (UsernameRegex.IsMatch(identifier))
+        else if (Regex.IsMatch(identifier, RegularExpressions.UsernameRegex))
         {
             user = await appDbContext.Users.FirstOrDefaultAsync((u) => u.Username == identifier);
         }
