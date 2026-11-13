@@ -9,7 +9,7 @@ public record Fail(VerificationFailReason Reason);
 
 public record NoActiveAttempt;
 
-public union VerificationResults(Success<string>, Fail, NoActiveAttempt);
+public union VerificationResults(Success<User>, Fail, NoActiveAttempt);
 
 public record VerificationCredentials(string Token, string Code);
 public record VerificationInProcess(VerificationAttempt VerificationAttempt);

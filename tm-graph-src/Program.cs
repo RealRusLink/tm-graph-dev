@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using tm_graph_src;
 using tm_graph_src.Binders;
@@ -33,11 +32,9 @@ builder.Services.AddOptions<DbOptions>()
 
 builder.Services.AddSingleton<IEmailSender, EmailSenderService>();
 builder.Services.AddSingleton<StatefulHashService>();
-builder.Services.AddTransient<IMemoryCache, MemoryCache>();
 builder.Services.AddSingleton<IStatelessHashService, StatelessHashService>();
-builder.Services.AddSingleton(typeof(ITypedCache<,>), typeof(TypedCacheService<,>));
-builder.Services.AddSingleton(typeof(ITypedSet<>), typeof(TypedSetService<>));
-builder.Services.AddSingleton<EmailVerificationServiceDeprecated>();
+builder.Services.AddScoped<EmailVerificationService>();
+builder.Services.AddScoped<IPendingEmailQuery>(provider => provider.GetRequiredService<EmailVerificationService>());
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<UniquenessVerifierService>();
 

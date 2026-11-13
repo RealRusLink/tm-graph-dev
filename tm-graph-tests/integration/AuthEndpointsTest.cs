@@ -99,7 +99,9 @@ public class AuthEndpointsTest : IDisposable
 
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.False(await db.Users.AnyAsync());
+        var pending = await db.Users.SingleAsync();
+        Assert.Equal("newuser", pending.Username);
+        Assert.Null(pending.Email);
     }
 
     [Fact]
@@ -149,7 +151,7 @@ public class AuthEndpointsTest : IDisposable
     }
 
     [Fact]
-    public async Task Confirm_ShouldRejectWrongCode_AndKeepUserUncreated()
+    public async Task Confirm_ShouldRejectWrongCode_AndKeepUserUnverified()
     {
         await RegisterAsync();
 
@@ -159,7 +161,8 @@ public class AuthEndpointsTest : IDisposable
 
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.False(await db.Users.AnyAsync());
+        var user = await db.Users.SingleAsync();
+        Assert.Null(user.Email);
         Assert.False(await db.Sessions.AnyAsync());
     }
 

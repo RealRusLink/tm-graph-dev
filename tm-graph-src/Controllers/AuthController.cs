@@ -14,7 +14,7 @@ namespace tm_graph_src.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController(AppDbContext appDbContext, EmailVerificationServiceDeprecated emailVerificationServiceDeprecated, EmailVerificationService emailVerificationService, UniquenessVerifierService uniquenessVerifierService, StatefulHashService statefulHashService, IOptions<EmailVerificationCodeOptions> options) : ControllerBase
+public class AuthController(AppDbContext appDbContext, EmailVerificationService emailVerificationService, UniquenessVerifierService uniquenessVerifierService, StatefulHashService statefulHashService, IOptions<EmailVerificationCodeOptions> options) : ControllerBase
 {
     public const string RegisterCookieName = "X-Register-Verification-Token";
 
@@ -28,19 +28,36 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationServiceD
         var email = userDto.Email.Trim().ToLowerInvariant();
         var normalized = userDto with { Username = username, Email = email };
 
-        await uniquenessVerifierService.UserUnique(normalized, EmailVerificationReason.Registration);
+        await uniquenessVerifierService.UserUnique(normalized);
         var user = new User()
         {
             Username = username,
-            Email = email,
+            Email = null,
             Hash = statefulHashService.Hash(userDto.Password)
         };
-        var initiateResult = await emailVerificationService.Initiate(user, EmailVerificationReason.Registration);
-        var session = initiateResult switch
+        appDbContext.Users.Add(user);
+        await appDbContext.SaveChangesAsync();
+
+        InitiateResult initiateResult;
+        try
         {
-            VerificationInProcess => throw new BadRequestException("Verification in process"),
-            Success<VerificationCredentials> credentials => credentials.Payload.Token
-        };
+            initiateResult = await emailVerificationService.Initiate(user.Id, email, EmailVerificationReason.Registration);
+        }
+        catch
+        {
+            appDbContext.Users.Remove(user);
+            await appDbContext.SaveChangesAsync();
+            throw;
+        }
+
+        if (initiateResult is not Success<VerificationCredentials> success)
+        {
+            appDbContext.Users.Remove(user);
+            await appDbContext.SaveChangesAsync();
+            throw new ConflictException("Verification is already in progress");
+        }
+
+        var session = success.Payload.Token;
         Response.Cookies.Append(RegisterCookieName, session, new CookieOptions()
         {
             Expires = DateTimeOffset.UtcNow.AddSeconds(options.Value.TtlSeconds),
@@ -56,17 +73,12 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationServiceD
     public async Task<IActionResult> Confirm([FromBody] ConfirmDto confirmDto)
     {
         var session = Request.Cookies[RegisterCookieName] ?? "";
-        var user = await emailVerificationServiceDeprecated.PeekVerification(
-            confirmDto.Code,
+        var result = await emailVerificationService.Complete(
             session,
-            EmailVerificationReason.Registration);
-        if (user is null) throw new BadRequestException();
-        await appDbContext.Users.AddAsync(user);
-        await appDbContext.SaveChangesAsync();
-        await emailVerificationServiceDeprecated.CompleteVerification(
             confirmDto.Code,
-            session,
             EmailVerificationReason.Registration);
+        if (result is not Success<User> success) throw new BadRequestException();
+        var user = success.Payload;
         await HttpContext.UserSignIn(user, confirmDto.RememberMe);
         return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
     }

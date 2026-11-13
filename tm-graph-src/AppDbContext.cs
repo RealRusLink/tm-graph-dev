@@ -44,7 +44,7 @@ public class User
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Username { get; set; } = null!;
-    public string Email { get; set; } = null!;
+    public string? Email { get; set; }
     public string Hash { get; set; } = null!;
 }
 
@@ -84,7 +84,7 @@ public class VerificationAttempt
     
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
-    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
 
     public bool Result { get; set; } = false;
 }

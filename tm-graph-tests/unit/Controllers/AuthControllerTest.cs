@@ -17,7 +17,7 @@ public class AuthControllerTest : IDisposable
     private readonly TestDatabase _database = new();
     private readonly AppDbContext _db;
     private readonly FakeEmailSender _email;
-    private readonly EmailVerificationServiceDeprecated _verification;
+    private readonly EmailVerificationService _verification;
     private readonly StatefulHashService _statefuls = new();
     private readonly FakeAuthenticationService _auth;
     private readonly AuthController _controller;
@@ -25,7 +25,7 @@ public class AuthControllerTest : IDisposable
     public AuthControllerTest()
     {
         _db = _database.CreateContext();
-        (_verification, _email) = TestServices.CreateEmailVerification();
+        (_verification, _email) = TestServices.CreateEmailVerification(_db);
         var (httpContext, auth) = TestServices.CreateHttpContext();
         _auth = auth;
         _controller = new AuthController(
@@ -47,13 +47,6 @@ public class AuthControllerTest : IDisposable
 
     private static CreateUserDto Dto(string username = "newuser", string email = "new@example.com") =>
         new(username, email, "password123");
-
-    private static User PendingUser(string username = "newuser", string email = "new@example.com") => new()
-    {
-        Username = username,
-        Email = email,
-        Hash = "bcrypt-hash"
-    };
 
     private void SetSessionCookie(string session) =>
         _controller.Request.Headers.Cookie = $"{CookieName}={session}";
@@ -78,6 +71,20 @@ public class AuthControllerTest : IDisposable
         return await _db.Users.SingleAsync();
     }
 
+    private async Task<string> InitiateRegistrationAsync(
+        string username = "newuser",
+        string email = "new@example.com")
+    {
+        var user = new User { Username = username, Email = null, Hash = "bcrypt-hash" };
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+
+        var result = await _verification.Initiate(user.Id, email, EmailVerificationReason.Registration);
+        return result is Success<VerificationCredentials> success
+            ? success.Payload.Token
+            : throw new InvalidOperationException("Verification was not started");
+    }
+
     [Fact]
     public async Task Register_ShouldSendVerificationEmailAndSetCookie()
     {
@@ -95,11 +102,13 @@ public class AuthControllerTest : IDisposable
     }
 
     [Fact]
-    public async Task Register_ShouldNotPersistUserBeforeConfirmation()
+    public async Task Register_ShouldPersistUserWithoutEmail()
     {
         await _controller.Register(Dto());
 
-        Assert.False(await _db.Users.AnyAsync());
+        var stored = await _db.Users.SingleAsync();
+        Assert.Equal("newuser", stored.Username);
+        Assert.Null(stored.Email);
     }
 
     [Fact]
@@ -180,30 +189,32 @@ public class AuthControllerTest : IDisposable
     [Fact]
     public async Task Confirm_ShouldThrowBadRequest_ForWrongCode()
     {
-        var session = await _verification.InitiateVerification(PendingUser(), EmailVerificationReason.Registration);
+        var session = await InitiateRegistrationAsync();
         SetSessionCookie(session);
 
         await Assert.ThrowsAsync<BadRequestException>(
             () => _controller.Confirm(new ConfirmDto("000000000000")));
 
-        Assert.False(await _db.Users.AnyAsync());
+        var stored = await _db.Users.SingleAsync();
+        Assert.Null(stored.Email);
     }
 
     [Fact]
     public async Task Confirm_ShouldThrowBadRequest_WithoutSessionCookie()
     {
-        await _verification.InitiateVerification(PendingUser(), EmailVerificationReason.Registration);
+        await InitiateRegistrationAsync();
 
         await Assert.ThrowsAsync<BadRequestException>(
             () => _controller.Confirm(new ConfirmDto(TestServices.ExtractCode(_email))));
 
-        Assert.False(await _db.Users.AnyAsync());
+        var stored = await _db.Users.SingleAsync();
+        Assert.Null(stored.Email);
     }
 
     [Fact]
     public async Task Confirm_ShouldNotBeReusable()
     {
-        var session = await _verification.InitiateVerification(PendingUser(), EmailVerificationReason.Registration);
+        var session = await InitiateRegistrationAsync();
         SetSessionCookie(session);
         var code = TestServices.ExtractCode(_email);
 

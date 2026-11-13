@@ -20,7 +20,7 @@ namespace tm_graph_src.Controllers
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class UserController(AppDbContext appDbContext, UniquenessVerifierService uniquenessVerifierService, EmailVerificationServiceDeprecated emailVerificationServiceDeprecated, IOptions<EmailVerificationCodeOptions> emailCodeOptions, StatefulHashService statefulHashService) : ControllerBase
+    public class UserController(AppDbContext appDbContext, UniquenessVerifierService uniquenessVerifierService, EmailVerificationService emailVerificationService, IOptions<EmailVerificationCodeOptions> emailCodeOptions, StatefulHashService statefulHashService) : ControllerBase
     {
         
         public const string VerificationCookieName = "X-Verification-Token";
@@ -42,7 +42,7 @@ namespace tm_graph_src.Controllers
             User user
             )
         {
-            await uniquenessVerifierService.UserNameUnique(username, EmailVerificationReason.Registration);
+            await uniquenessVerifierService.UserNameUnique(username);
             user.Username = username;
             await appDbContext.SaveChangesAsync();
             return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
@@ -51,7 +51,11 @@ namespace tm_graph_src.Controllers
         [HttpPost("verification/email")]
         public async Task<IActionResult> VerifyUser([CurrentUser]User user)
         {
-            var token = await emailVerificationServiceDeprecated.InitiateVerification(user, EmailVerificationReason.EmailChange);
+            var email = user.Email ?? throw new BadRequestException("Email is not confirmed");
+            var result = await emailVerificationService.Initiate(user.Id, email, EmailVerificationReason.EmailChange);
+            if (result is not Success<VerificationCredentials> success)
+                throw new ConflictException("Verification is already in progress");
+            var token = success.Payload.Token;
             Response.Cookies.Append(VerificationCookieName, token, new CookieOptions()
             {
                 Expires = DateTimeOffset.UtcNow.AddSeconds(emailCodeOptions.Value.TtlSeconds),

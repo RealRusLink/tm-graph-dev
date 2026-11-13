@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using tm_graph.Services;
@@ -79,15 +78,14 @@ internal static class TestServices
         return (new DefaultHttpContext { RequestServices = services.BuildServiceProvider() }, auth);
     }
 
-    public static (EmailVerificationServiceDeprecated Service, FakeEmailSender Email) CreateEmailVerification(int ttlSeconds = 60)
+    public static (EmailVerificationService Service, FakeEmailSender Email) CreateEmailVerification(
+        AppDbContext db,
+        int ttlSeconds = 60)
     {
-        var cache = new MemoryCache(new MemoryCacheOptions());
         var email = new FakeEmailSender();
-        var service = new EmailVerificationServiceDeprecated(
+        var service = new EmailVerificationService(
             email,
-            new TypedCacheService<(string sessionHash, string codeHash, EmailVerificationReason reason), User>(cache),
-            new TypedSetService<PendingEmail>(new TypedCacheService<PendingEmail, bool>(cache)),
-            new TypedSetService<PendingUsername>(new TypedCacheService<PendingUsername, bool>(cache)),
+            db,
             Options.Create(new EmailVerificationCodeOptions { TtlSeconds = ttlSeconds }),
             new StatelessHashService());
 
