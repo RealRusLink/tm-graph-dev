@@ -85,13 +85,13 @@ public class SessionServiceTest : IDisposable
         var service = new SessionService(db, _statelessHash);
         var user = NewUser();
         await AddUserAsync(db, user);
-        var before = DateTimeOffset.UtcNow;
+        var before = DateTime.UtcNow;
 
         var (_, expiresAt) = await service.CreateSession(user.Id, "test-agent", TimeSpan.FromHours(3));
 
         var session = await db.Sessions.SingleAsync();
         Assert.Equal(expiresAt, session.ExpiresAt);
-        Assert.InRange(session.ExpiresAt, before.AddHours(3), DateTimeOffset.UtcNow.AddHours(3));
+        Assert.InRange(session.ExpiresAt, before.AddHours(3), DateTime.UtcNow.AddHours(3));
     }
 
     [Fact]

@@ -29,7 +29,7 @@ public class SessionAuthenticationHandler(
             Response.Cookies.Delete(SessionCookieName);
             return AuthenticateResult.Fail("Bad session token");
         }
-        if (session.ExpiresAt <= DateTimeOffset.UtcNow)
+        if (session.ExpiresAt <= DateTime.UtcNow)
         {
             await sessionService.RevokeSession(sessionToken);
             Response.Cookies.Delete(SessionCookieName);
@@ -75,7 +75,7 @@ public class SessionAuthenticationHandler(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = expiresAt,
+            Expires = new DateTimeOffset(expiresAt, TimeSpan.Zero),
             MaxAge = lifetime
         });
     }

@@ -156,7 +156,7 @@ public sealed class UserBinderTest : IDisposable
             User = user,
             UserAgent = "test-agent",
             TokenHash = "token-hash",
-            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1)
+            ExpiresAt = DateTime.UtcNow.AddHours(1)
         });
         context.SaveChanges();
     }

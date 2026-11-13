@@ -146,8 +146,8 @@ public class AuthEndpointsTest : IDisposable
         Assert.Equal(dto.Id, user.Id);
         Assert.Equal(user.Id, session.UserId);
         Assert.True(new StatefulHashService().Verify(user.Hash, Password));
-        Assert.InRange(session.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(119),
-            DateTimeOffset.UtcNow.AddMinutes(121));
+        Assert.InRange(session.ExpiresAt, DateTime.UtcNow.AddMinutes(119),
+            DateTime.UtcNow.AddMinutes(121));
     }
 
     [Fact]
@@ -398,7 +398,7 @@ public class AuthEndpointsTest : IDisposable
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var session = await db.Sessions.SingleAsync(s => s.TokenHash == tokenHash);
-        Assert.True(session.ExpiresAt > DateTimeOffset.UtcNow.AddDays(29));
+        Assert.True(session.ExpiresAt > DateTime.UtcNow.AddDays(29));
     }
 
     [Fact]
@@ -442,7 +442,7 @@ public class AuthEndpointsTest : IDisposable
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var session = await db.Sessions.SingleAsync();
-            session.ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+            session.ExpiresAt = DateTime.UtcNow.AddMinutes(-1);
             await db.SaveChangesAsync();
         }
 
@@ -469,7 +469,7 @@ public class AuthEndpointsTest : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var session = await db.Sessions.SingleAsync();
 
-        Assert.True(session.ExpiresAt > DateTimeOffset.UtcNow.AddDays(29));
+        Assert.True(session.ExpiresAt > DateTime.UtcNow.AddDays(29));
     }
 
     [Fact]
@@ -481,8 +481,8 @@ public class AuthEndpointsTest : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var session = await db.Sessions.SingleAsync();
 
-        Assert.True(session.ExpiresAt < DateTimeOffset.UtcNow.AddDays(1));
-        Assert.True(session.ExpiresAt > DateTimeOffset.UtcNow.AddHours(1));
+        Assert.True(session.ExpiresAt < DateTime.UtcNow.AddDays(1));
+        Assert.True(session.ExpiresAt > DateTime.UtcNow.AddHours(1));
     }
 
     private sealed record RegisterRequest(string Username, string Email, string Password);

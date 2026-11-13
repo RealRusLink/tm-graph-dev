@@ -4,14 +4,14 @@ namespace tm_graph_src.Services;
 
 public class SessionService(AppDbContext appDbContext, IStatelessHashService statelessHashService)
 {
-    public async Task<(string Token, DateTimeOffset ExpiresAt)> CreateSession(
+    public async Task<(string Token, DateTime ExpiresAt)> CreateSession(
         string userId,
         string userAgent,
         TimeSpan lifetime,
         CancellationToken cancellationToken = default)
     {
         var token = System.Security.Cryptography.RandomNumberGenerator.GetString(CryptoConsts.Alphanumeric, CryptoConsts.TokenLength);
-        var expiresAt = DateTimeOffset.UtcNow.Add(lifetime);
+        var expiresAt = DateTime.UtcNow.Add(lifetime);
         var session = new Session()
         {
             TokenHash = statelessHashService.Hash(token),

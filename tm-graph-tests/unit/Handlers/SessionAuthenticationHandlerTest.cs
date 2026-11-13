@@ -139,7 +139,7 @@ public class SessionAuthenticationHandlerTest : IDisposable
     {
         var (_, token) = await CreateSessionAsync();
         var session = await _db.Sessions.SingleAsync();
-        session.ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+        session.ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
         await _db.SaveChangesAsync();
         await InitializeAsync();
         SetSessionCookie(token);
@@ -220,12 +220,12 @@ public class SessionAuthenticationHandlerTest : IDisposable
         var principal = new ClaimsPrincipal(new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, "user-42")
         ]));
-        var before = DateTimeOffset.UtcNow;
+        var before = DateTime.UtcNow;
 
         await _handler.SignInAsync(principal, properties: null);
 
         var session = await _db.Sessions.SingleAsync();
-        Assert.InRange(session.ExpiresAt, before.AddHours(2), DateTimeOffset.UtcNow.AddHours(2));
+        Assert.InRange(session.ExpiresAt, before.AddHours(2), DateTime.UtcNow.AddHours(2));
     }
 
     [Fact]
@@ -237,12 +237,12 @@ public class SessionAuthenticationHandlerTest : IDisposable
         var principal = new ClaimsPrincipal(new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, "user-42")
         ]));
-        var before = DateTimeOffset.UtcNow;
+        var before = DateTime.UtcNow;
 
         await _handler.SignInAsync(principal, new AuthenticationProperties { IsPersistent = true });
 
         var session = await _db.Sessions.SingleAsync();
-        Assert.InRange(session.ExpiresAt, before.AddDays(30), DateTimeOffset.UtcNow.AddDays(30));
+        Assert.InRange(session.ExpiresAt, before.AddDays(30), DateTime.UtcNow.AddDays(30));
     }
 
     [Fact]
