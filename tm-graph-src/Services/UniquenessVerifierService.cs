@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace tm_graph_src.Services;
 
-public class UniquenessVerifierService(AppDbContext appDbContext, EmailVerificationService emailVerificationService)
+public class UniquenessVerifierService(AppDbContext appDbContext, EmailVerificationServiceDeprecated emailVerificationServiceDeprecated)
 {
     /// <summary>
     /// Verifies the uniqueness of a user's email and username against the registered and pending entries.
@@ -32,7 +32,7 @@ public class UniquenessVerifierService(AppDbContext appDbContext, EmailVerificat
     {
         var usernameRegistered = await appDbContext.Users.AnyAsync(u => u.Username == username);
         if (usernameRegistered) throw new ConflictException("User with this username already exists");
-        var usernamePending = await emailVerificationService.UsernamePending(username, checkedQueue);
+        var usernamePending = await emailVerificationServiceDeprecated.UsernamePending(username, checkedQueue);
         if (usernamePending) throw new ConflictException("User with this username is already pending");
     }
 
@@ -40,7 +40,7 @@ public class UniquenessVerifierService(AppDbContext appDbContext, EmailVerificat
     {
         var emailRegistered = await appDbContext.Users.AnyAsync(u => u.Email == email);
         if (emailRegistered) throw new ConflictException("User with this email already exists");
-        var emailPending = await emailVerificationService.EmailPending(email, checkedQueue);
+        var emailPending = await emailVerificationServiceDeprecated.EmailPending(email, checkedQueue);
         if (emailPending) throw new ConflictException("User with this email is already pending");
     }
     

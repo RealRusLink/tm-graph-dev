@@ -3,7 +3,7 @@
 public enum EmailVerificationReason
 {
     Registration,
-    AccountEditing,
+    EmailChange,
     PasswordReset
 }
 

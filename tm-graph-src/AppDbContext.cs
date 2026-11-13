@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using tm_graph.Types;
 
 namespace tm_graph_src;
 
@@ -9,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Record> Records => Set<Record>();
     public DbSet<Connection> Connections => Set<Connection>();
+    
+    public DbSet<VerificationAttempt> VerificationAttempts => Set<VerificationAttempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,10 +27,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
 
         modelBuilder.Entity<Record>().HasMany(r => r.Children).WithOne(r => r.Parent).OnDelete(DeleteBehavior.Cascade);
-        modelBuilder.Entity<Record>().HasOne(r => r.User).WithMany().OnDelete(DeleteBehavior.Cascade);
-        
-        modelBuilder.Entity<Session>().HasOne(s => s.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Record>().HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Session>().HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<Session>().HasIndex(s => s.TokenHash).IsUnique();
+
+        modelBuilder.Entity<VerificationAttempt>().HasOne(va => va.User).WithMany().HasForeignKey(va => va.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.CodeHash);
+        modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.TokenHash);
+        modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.PendingEmail);
+
     }
 };
 
@@ -54,6 +63,30 @@ public class Record
     
     public string Name { get; set; } = null!;
     public string? Description { get; set; }
+}
+
+
+public class VerificationAttempt
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    
+    public string UserId { get; set; } = null!;
+    
+    public User User { get; set; } = null!;
+    
+    public string PendingEmail { get; set; } = null!;
+    
+    public string CodeHash { get; set; }
+    
+    public string TokenHash { get; set; }
+    
+    public EmailVerificationReason Reason { get; set; }
+    
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    
+    public DateTimeOffset ExpiresAt { get; set; }
+
+    public bool Result { get; set; } = false;
 }
 
 public class Connection

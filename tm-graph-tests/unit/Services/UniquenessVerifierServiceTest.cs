@@ -11,7 +11,7 @@ public class UniquenessVerifierServiceTest : IDisposable
 {
     private readonly TestDatabase _database = new();
     private readonly AppDbContext _db;
-    private readonly EmailVerificationService _verification;
+    private readonly EmailVerificationServiceDeprecated _verification;
     private readonly UniquenessVerifierService _service;
 
     public UniquenessVerifierServiceTest()

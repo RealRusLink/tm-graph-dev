@@ -143,7 +143,7 @@ public class AuthEndpointsTest : IDisposable
 
         Assert.Equal(dto.Id, user.Id);
         Assert.Equal(user.Id, session.UserId);
-        Assert.True(new PasswordHashService().Verify(user.Hash, Password));
+        Assert.True(new StatefulHashService().Verify(user.Hash, Password));
         Assert.InRange(session.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(119),
             DateTimeOffset.UtcNow.AddMinutes(121));
     }
@@ -216,7 +216,7 @@ public class AuthEndpointsTest : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var user = await db.Users.SingleAsync();
             Assert.Equal(confirmed.Id, user.Id);
-            Assert.True(new PasswordHashService().Verify(user.Hash, Password));
+            Assert.True(new StatefulHashService().Verify(user.Hash, Password));
             Assert.Equal(1, await db.Sessions.CountAsync());
         }
 
@@ -367,7 +367,7 @@ public class AuthEndpointsTest : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var newToken = GetCookieValue(response, SessionAuthenticationHandler.SessionCookieName);
-        var newTokenHash = new HashService().Hash(newToken);
+        var newTokenHash = new StatelessHashService().Hash(newToken);
 
         using (var scope = CreateScope())
         {
@@ -390,7 +390,7 @@ public class AuthEndpointsTest : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var token = GetCookieValue(response, SessionAuthenticationHandler.SessionCookieName);
-        var tokenHash = new HashService().Hash(token);
+        var tokenHash = new StatelessHashService().Hash(token);
 
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

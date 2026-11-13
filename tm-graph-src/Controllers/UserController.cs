@@ -20,7 +20,7 @@ namespace tm_graph_src.Controllers
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class UserController(AppDbContext appDbContext, UniquenessVerifierService uniquenessVerifierService, EmailVerificationService emailVerificationService, IOptions<EmailVerificationCodeOptions> emailCodeOptions, PasswordHashService passwordHashService) : ControllerBase
+    public class UserController(AppDbContext appDbContext, UniquenessVerifierService uniquenessVerifierService, EmailVerificationServiceDeprecated emailVerificationServiceDeprecated, IOptions<EmailVerificationCodeOptions> emailCodeOptions, StatefulHashService statefulHashService) : ControllerBase
     {
         
         public const string VerificationCookieName = "X-Verification-Token";
@@ -48,10 +48,10 @@ namespace tm_graph_src.Controllers
             return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
         }
         
-        [HttpPost("verification")]
+        [HttpPost("verification/email")]
         public async Task<IActionResult> VerifyUser([CurrentUser]User user)
         {
-            var token = await emailVerificationService.InitiateVerification(user, EmailVerificationReason.AccountEditing);
+            var token = await emailVerificationServiceDeprecated.InitiateVerification(user, EmailVerificationReason.EmailChange);
             Response.Cookies.Append(VerificationCookieName, token, new CookieOptions()
             {
                 Expires = DateTimeOffset.UtcNow.AddSeconds(emailCodeOptions.Value.TtlSeconds),

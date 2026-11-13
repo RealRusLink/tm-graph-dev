@@ -16,9 +16,9 @@ public class AuthControllerTest : IDisposable
 
     private readonly TestDatabase _database = new();
     private readonly AppDbContext _db;
-    private readonly FakeEmailService _email;
-    private readonly EmailVerificationService _verification;
-    private readonly PasswordHashService _passwords = new();
+    private readonly FakeEmailSender _email;
+    private readonly EmailVerificationServiceDeprecated _verification;
+    private readonly StatefulHashService _statefuls = new();
     private readonly FakeAuthenticationService _auth;
     private readonly AuthController _controller;
 
@@ -32,7 +32,7 @@ public class AuthControllerTest : IDisposable
             _db,
             _verification,
             new UniquenessVerifierService(_db, _verification),
-            _passwords,
+            _statefuls,
             Options.Create(new EmailVerificationCodeOptions { TtlSeconds = 60 }))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
@@ -157,7 +157,7 @@ public class AuthControllerTest : IDisposable
         Assert.Equal("newuser", stored.Username);
         Assert.Equal("new@example.com", stored.Email);
         Assert.NotEqual("password123", stored.Hash);
-        Assert.True(_passwords.Verify(stored.Hash, "password123"));
+        Assert.True(_statefuls.Verify(stored.Hash, "password123"));
 
         var signIn = Assert.Single(_auth.SignIns);
         Assert.Equal(SessionAuthenticationOptions.SchemeName, signIn.Scheme);

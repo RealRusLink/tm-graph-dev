@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -15,7 +16,7 @@ internal sealed class AuthApiFactory : WebApplicationFactory<AuthController>
     private readonly string _databasePath =
         Path.Combine(Path.GetTempPath(), $"tm-graph-auth-tests-{Guid.NewGuid():N}.db");
 
-    public FakeEmailService Email { get; } = new();
+    public FakeEmailSender Email { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -47,8 +48,8 @@ internal sealed class AuthApiFactory : WebApplicationFactory<AuthController>
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IEmailService>();
-            services.AddSingleton<IEmailService>(Email);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Email);
         });
     }
 

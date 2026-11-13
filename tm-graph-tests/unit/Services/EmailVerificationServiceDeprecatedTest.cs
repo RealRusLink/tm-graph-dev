@@ -4,7 +4,7 @@ using tm_graph_src.Services;
 
 namespace tm_graph_tests;
 
-public class EmailVerificationServiceTest
+public class EmailVerificationServiceDeprecatedTest
 {
     private static User NewUser(string suffix = "1") => new()
     {
@@ -13,10 +13,10 @@ public class EmailVerificationServiceTest
         Hash = "bcrypt-hash"
     };
 
-    private static (EmailVerificationService Service, FakeEmailService Email) CreateService(int ttlSeconds = 60) =>
+    private static (EmailVerificationServiceDeprecated Service, FakeEmailSender Email) CreateService(int ttlSeconds = 60) =>
         TestServices.CreateEmailVerification(ttlSeconds);
 
-    private static string ExtractCode(FakeEmailService email) => TestServices.ExtractCode(email);
+    private static string ExtractCode(FakeEmailSender email) => TestServices.ExtractCode(email);
 
     [Fact]
     public async Task InitiateVerification_ShouldSendCodeToUserEmail()

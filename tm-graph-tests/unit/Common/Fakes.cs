@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,17 +14,17 @@ using tm_graph_src.Services;
 
 namespace tm_graph_tests;
 
-internal sealed class FakeEmailService : IEmailService
+internal sealed class FakeEmailSender : IEmailSender
 {
     public List<(string To, string Text, string Subject)> Messages { get; } = new();
 
     public Exception? FailWith { get; set; }
 
-    public Task SendMessage(string emailTo, string messageText, string messageSubject)
+    public Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
         if (FailWith is not null) throw FailWith;
 
-        Messages.Add((emailTo, messageText, messageSubject));
+        Messages.Add((email, htmlMessage, subject));
         return Task.CompletedTask;
     }
 }
@@ -78,22 +79,22 @@ internal static class TestServices
         return (new DefaultHttpContext { RequestServices = services.BuildServiceProvider() }, auth);
     }
 
-    public static (EmailVerificationService Service, FakeEmailService Email) CreateEmailVerification(int ttlSeconds = 60)
+    public static (EmailVerificationServiceDeprecated Service, FakeEmailSender Email) CreateEmailVerification(int ttlSeconds = 60)
     {
         var cache = new MemoryCache(new MemoryCacheOptions());
-        var email = new FakeEmailService();
-        var service = new EmailVerificationService(
+        var email = new FakeEmailSender();
+        var service = new EmailVerificationServiceDeprecated(
             email,
             new TypedCacheService<(string sessionHash, string codeHash, EmailVerificationReason reason), User>(cache),
             new TypedSetService<PendingEmail>(new TypedCacheService<PendingEmail, bool>(cache)),
             new TypedSetService<PendingUsername>(new TypedCacheService<PendingUsername, bool>(cache)),
             Options.Create(new EmailVerificationCodeOptions { TtlSeconds = ttlSeconds }),
-            new HashService());
+            new StatelessHashService());
 
         return (service, email);
     }
 
-    public static string ExtractCode(FakeEmailService email)
+    public static string ExtractCode(FakeEmailSender email)
     {
         var message = email.Messages[^1];
         var match = CodeRegex.Match(message.Text);

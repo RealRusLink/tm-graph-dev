@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -30,13 +31,13 @@ builder.Services.AddOptions<DbOptions>()
     .Bind(builder.Configuration.GetSection(DbOptions.SectionName))
     .ValidateOnStart();
 
-builder.Services.AddSingleton<IEmailService, EmailService>();
-builder.Services.AddSingleton<PasswordHashService>();
+builder.Services.AddSingleton<IEmailSender, EmailSenderService>();
+builder.Services.AddSingleton<StatefulHashService>();
 builder.Services.AddTransient<IMemoryCache, MemoryCache>();
-builder.Services.AddSingleton<IHashService, HashService>();
+builder.Services.AddSingleton<IStatelessHashService, StatelessHashService>();
 builder.Services.AddSingleton(typeof(ITypedCache<,>), typeof(TypedCacheService<,>));
 builder.Services.AddSingleton(typeof(ITypedSet<>), typeof(TypedSetService<>));
-builder.Services.AddSingleton<EmailVerificationService>();
+builder.Services.AddSingleton<EmailVerificationServiceDeprecated>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<UniquenessVerifierService>();
 

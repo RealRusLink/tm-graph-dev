@@ -14,7 +14,7 @@ namespace tm_graph_src.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController(AppDbContext appDbContext, EmailVerificationService emailVerificationService, UniquenessVerifierService uniquenessVerifierService, PasswordHashService passwordHashService, IOptions<EmailVerificationCodeOptions> options) : ControllerBase
+public class AuthController(AppDbContext appDbContext, EmailVerificationServiceDeprecated emailVerificationServiceDeprecated, EmailVerificationService emailVerificationService, UniquenessVerifierService uniquenessVerifierService, StatefulHashService statefulHashService, IOptions<EmailVerificationCodeOptions> options) : ControllerBase
 {
     public const string RegisterCookieName = "X-Register-Verification-Token";
 
@@ -33,9 +33,14 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
         {
             Username = username,
             Email = email,
-            Hash = passwordHashService.Hash(userDto.Password)
+            Hash = statefulHashService.Hash(userDto.Password)
         };
-        var session = await emailVerificationService.InitiateVerification(user, EmailVerificationReason.Registration);
+        var initiateResult = await emailVerificationService.Initiate(user, EmailVerificationReason.Registration);
+        var session = initiateResult switch
+        {
+            VerificationInProcess => throw new BadRequestException("Verification in process"),
+            Success<VerificationCredentials> credentials => credentials.Payload.Token
+        };
         Response.Cookies.Append(RegisterCookieName, session, new CookieOptions()
         {
             Expires = DateTimeOffset.UtcNow.AddSeconds(options.Value.TtlSeconds),
@@ -51,14 +56,14 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
     public async Task<IActionResult> Confirm([FromBody] ConfirmDto confirmDto)
     {
         var session = Request.Cookies[RegisterCookieName] ?? "";
-        var user = await emailVerificationService.PeekVerification(
+        var user = await emailVerificationServiceDeprecated.PeekVerification(
             confirmDto.Code,
             session,
             EmailVerificationReason.Registration);
         if (user is null) throw new BadRequestException();
         await appDbContext.Users.AddAsync(user);
         await appDbContext.SaveChangesAsync();
-        await emailVerificationService.CompleteVerification(
+        await emailVerificationServiceDeprecated.CompleteVerification(
             confirmDto.Code,
             session,
             EmailVerificationReason.Registration);
@@ -84,8 +89,8 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
             throw new BadRequestException("Invalid identifier");
         }
 
-        var hash = user?.Hash ?? passwordHashService.DummyHash;
-        var passwordMatches = passwordHashService.Verify(hash, loginDto.Password);
+        var hash = user?.Hash ?? statefulHashService.DummyHash;
+        var passwordMatches = statefulHashService.Verify(hash, loginDto.Password);
         if (user is null || !passwordMatches) throw new BadRequestException(LoginErrorMessage);
         await HttpContext.UserSignIn(user, loginDto.RememberMe);
         return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
