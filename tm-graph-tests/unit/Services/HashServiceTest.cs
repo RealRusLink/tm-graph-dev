@@ -2,9 +2,9 @@
 
 namespace tm_graph_tests;
 
-public class HashServiceTest
+public class StatelessHashServiceTest
 {
-    private readonly IHashService _hasher = new HashService();
+    private readonly IStatelessHashService _hasher = new StatelessHashService();
 
     [Fact]
     public void Hash_ShouldReturnConsistentHash_ForSameData()

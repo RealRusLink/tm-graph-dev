@@ -7,7 +7,7 @@ namespace tm_graph_tests;
 public class SessionServiceTest : IDisposable
 {
     private readonly TestDatabase _database = new();
-    private readonly IHashService _hash = new HashService();
+    private readonly IStatelessHashService _statelessHash = new StatelessHashService();
 
     public void Dispose() => _database.Dispose();
 
@@ -31,7 +31,7 @@ public class SessionServiceTest : IDisposable
     {
         var user = NewUser(userId);
         await AddUserAsync(db, user);
-        var service = new SessionService(db, _hash);
+        var service = new SessionService(db, _statelessHash);
         var (token, _) = await service.CreateSession(user.Id, "test-agent", TimeSpan.FromDays(1));
         var session = await db.Sessions.SingleAsync(s => s.UserId == user.Id);
 
@@ -55,8 +55,8 @@ public class SessionServiceTest : IDisposable
         var (user, token, session) = await CreateSessionAsync(db);
 
         Assert.NotEqual(token, session.TokenHash);
-        Assert.Equal(_hash.Hash(token), session.TokenHash);
-        Assert.True(_hash.Verify(token, session.TokenHash));
+        Assert.Equal(_statelessHash.Hash(token), session.TokenHash);
+        Assert.True(_statelessHash.Verify(token, session.TokenHash));
         Assert.Equal(user.Id, session.UserId);
         Assert.Equal("test-agent", session.UserAgent);
     }
@@ -65,7 +65,7 @@ public class SessionServiceTest : IDisposable
     public async Task CreateSession_ShouldGenerateUniqueTokens()
     {
         await using var db = _database.CreateContext();
-        var service = new SessionService(db, _hash);
+        var service = new SessionService(db, _statelessHash);
         var firstUser = NewUser("user-1");
         var secondUser = NewUser("user-2");
         await AddUserAsync(db, firstUser);
@@ -82,7 +82,7 @@ public class SessionServiceTest : IDisposable
     public async Task CreateSession_ShouldSetExpiryFromLifetime()
     {
         await using var db = _database.CreateContext();
-        var service = new SessionService(db, _hash);
+        var service = new SessionService(db, _statelessHash);
         var user = NewUser();
         await AddUserAsync(db, user);
         var before = DateTimeOffset.UtcNow;
@@ -100,7 +100,7 @@ public class SessionServiceTest : IDisposable
         await using var db = _database.CreateContext();
         var (_, token, _) = await CreateSessionAsync(db);
 
-        await new SessionService(db, _hash).RevokeSession(token);
+        await new SessionService(db, _statelessHash).RevokeSession(token);
 
         Assert.False(await db.Sessions.AnyAsync());
     }
@@ -112,10 +112,10 @@ public class SessionServiceTest : IDisposable
         var (_, token, _) = await CreateSessionAsync(db, "user-1");
         var (_, otherToken, _) = await CreateSessionAsync(db, "user-2");
 
-        await new SessionService(db, _hash).RevokeSession(token);
+        await new SessionService(db, _statelessHash).RevokeSession(token);
 
         var remaining = await db.Sessions.SingleAsync();
-        Assert.Equal(_hash.Hash(otherToken), remaining.TokenHash);
+        Assert.Equal(_statelessHash.Hash(otherToken), remaining.TokenHash);
         Assert.NotEqual(otherToken, remaining.TokenHash);
     }
 
@@ -126,11 +126,11 @@ public class SessionServiceTest : IDisposable
         var (_, otherToken, _) = await CreateSessionAsync(db, "user-2");
         var (_, token, _) = await CreateSessionAsync(db, "user-1");
 
-        await new SessionService(db, _hash).RevokeSession(token);
+        await new SessionService(db, _statelessHash).RevokeSession(token);
 
         var remaining = await db.Sessions.SingleAsync();
         Assert.Equal("user-2", remaining.UserId);
-        Assert.Equal(_hash.Hash(otherToken), remaining.TokenHash);
+        Assert.Equal(_statelessHash.Hash(otherToken), remaining.TokenHash);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class SessionServiceTest : IDisposable
         await using var db = _database.CreateContext();
         var (user, _, session) = await CreateSessionAsync(db);
 
-        await new SessionService(db, _hash).RevokeSessionById(user, session.Id);
+        await new SessionService(db, _statelessHash).RevokeSessionById(user, session.Id);
 
         Assert.False(await db.Sessions.AnyAsync());
     }
@@ -151,7 +151,7 @@ public class SessionServiceTest : IDisposable
         var (_, _, otherSession) = await CreateSessionAsync(db, "user-2");
         var user = NewUser("user-1");
 
-        await new SessionService(db, _hash).RevokeSessionById(user, otherSession.Id);
+        await new SessionService(db, _statelessHash).RevokeSessionById(user, otherSession.Id);
 
         var remaining = await db.Sessions.SingleAsync();
         Assert.Equal("user-2", remaining.UserId);
@@ -163,7 +163,7 @@ public class SessionServiceTest : IDisposable
         await using var db = _database.CreateContext();
         var (user, token, session) = await CreateSessionAsync(db);
 
-        var found = await new SessionService(db, _hash).GetSessionWithUser(token);
+        var found = await new SessionService(db, _statelessHash).GetSessionWithUser(token);
 
         Assert.NotNull(found);
         Assert.Equal(session.Id, found.Id);
@@ -181,7 +181,7 @@ public class SessionServiceTest : IDisposable
     {
         await using var db = _database.CreateContext();
         var (_, token, _) = await CreateSessionAsync(db);
-        var service = new SessionService(db, _hash);
+        var service = new SessionService(db, _statelessHash);
 
         Assert.NotNull(await service.GetSessionWithUser(token));
         Assert.Null(await service.GetSessionWithUser(token.ToUpperInvariant()));

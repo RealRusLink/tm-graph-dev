@@ -2,7 +2,7 @@
 
 namespace tm_graph_src.Services;
 
-public class SessionService(AppDbContext appDbContext, IHashService hashService)
+public class SessionService(AppDbContext appDbContext, IStatelessHashService statelessHashService)
 {
     public async Task<(string Token, DateTimeOffset ExpiresAt)> CreateSession(
         string userId,
@@ -14,7 +14,7 @@ public class SessionService(AppDbContext appDbContext, IHashService hashService)
         var expiresAt = DateTimeOffset.UtcNow.Add(lifetime);
         var session = new Session()
         {
-            TokenHash = hashService.Hash(token),
+            TokenHash = statelessHashService.Hash(token),
             UserId = userId,
             UserAgent = userAgent,
             ExpiresAt = expiresAt
@@ -27,7 +27,7 @@ public class SessionService(AppDbContext appDbContext, IHashService hashService)
     public async Task RevokeSession(string session, CancellationToken cancellationToken = default)
     {
         await appDbContext.Sessions
-        .Where(s => s.TokenHash == hashService.Hash(session)).ExecuteDeleteAsync();
+        .Where(s => s.TokenHash == statelessHashService.Hash(session)).ExecuteDeleteAsync();
     }
 
     public async Task RevokeSessionById(User user, string sessionId, CancellationToken cancellationToken = default)
@@ -37,7 +37,7 @@ public class SessionService(AppDbContext appDbContext, IHashService hashService)
 
     public async Task<Session?> GetSessionWithUser(string sessionToken)
     {
-        return await appDbContext.Sessions.Where(s => s.TokenHash == hashService.Hash(sessionToken)).Select(s => s).Include(s => s.User).AsNoTracking().FirstOrDefaultAsync();
+        return await appDbContext.Sessions.Where(s => s.TokenHash == statelessHashService.Hash(sessionToken)).Select(s => s).Include(s => s.User).AsNoTracking().FirstOrDefaultAsync();
     }
 
 }

@@ -1,6 +1,6 @@
 ﻿namespace tm_graph_src.Services;
 
-public class PasswordHashService
+public class StatefulHashService
 {
     private static readonly string DummyHashValue = BCrypt.Net.BCrypt.HashPassword("dummy-password");
 

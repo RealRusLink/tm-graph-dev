@@ -2,9 +2,9 @@ using tm_graph_src.Services;
 
 namespace tm_graph_tests;
 
-public class PasswordHashServiceTest
+public class StatefulHashServiceTest
 {
-    private readonly PasswordHashService _service = new();
+    private readonly StatefulHashService _service = new();
 
     [Fact]
     public void Hash_ShouldNotReturnPlaintext()

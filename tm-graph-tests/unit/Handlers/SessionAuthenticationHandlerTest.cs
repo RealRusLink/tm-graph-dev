@@ -16,7 +16,7 @@ public class SessionAuthenticationHandlerTest : IDisposable
 {
     private readonly TestDatabase _database = new();
     private readonly AppDbContext _db;
-    private readonly IHashService _hash = new HashService();
+    private readonly IStatelessHashService _statelessHash = new StatelessHashService();
     private readonly SessionService _sessionService;
     private readonly DefaultHttpContext _httpContext = new();
     private readonly SessionAuthenticationHandler _handler;
@@ -24,7 +24,7 @@ public class SessionAuthenticationHandlerTest : IDisposable
     public SessionAuthenticationHandlerTest()
     {
         _db = _database.CreateContext();
-        _sessionService = new SessionService(_db, _hash);
+        _sessionService = new SessionService(_db, _statelessHash);
         _handler = new SessionAuthenticationHandler(
             _sessionService,
             new StubOptionsMonitor<SessionAuthenticationOptions>(new SessionAuthenticationOptions()),
@@ -205,7 +205,7 @@ public class SessionAuthenticationHandlerTest : IDisposable
 
         var cookie = SetCookieHeader(_httpContext)!;
         var token = ExtractToken(cookie);
-        Assert.Equal(_hash.Hash(token), session.TokenHash);
+        Assert.Equal(_statelessHash.Hash(token), session.TokenHash);
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);

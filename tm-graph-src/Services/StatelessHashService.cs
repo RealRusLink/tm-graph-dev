@@ -3,7 +3,7 @@ using System.Text;
 
 namespace tm_graph_src.Services;
 
-public class HashService : IHashService
+public class StatelessHashService : IStatelessHashService
 {
     public string Hash<T>(T data)
     {
@@ -18,7 +18,7 @@ public class HashService : IHashService
     }
 }
 
-public interface IHashService
+public interface IStatelessHashService
 {
     public string Hash<T>(T data);
     public bool Verify<T>(T data, string hash);
