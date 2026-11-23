@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Options;
 using tm_graph.Types;
 using tm_graph_src.Exceptions;
 using tm_graph_src.Options;
+using NotImplementedException = System.NotImplementedException;
 
 namespace tm_graph_src.Services;
 
@@ -24,24 +26,17 @@ public class EmailVerificationService(
 {
     private readonly EmailVerificationCodeOptions _options = options.Value;
 
-    private Task<VerificationAttempt?> GetActiveAttempt(string userId, EmailVerificationReason reason)
+    public async Task<bool> IsBeingVerified(string email, string? exceptUserId = null)
     {
-        var now = DateTime.UtcNow;
-        return appDbContext.VerificationAttempts.FirstOrDefaultAsync(attempt =>
-            !attempt.Result
-            && attempt.UserId == userId
-            && attempt.Reason == reason
-            && attempt.ExpiresAt > now);
-    }
-
-    public Task<bool> IsBeingVerified(string email, string? exceptUserId = null)
-    {
-        var now = DateTime.UtcNow;
-        return appDbContext.VerificationAttempts.AnyAsync(attempt =>
+        var va = await appDbContext.VerificationAttempts.FirstOrDefaultAsync(attempt =>
             attempt.PendingEmail == email
-            && !attempt.Result
-            && attempt.ExpiresAt > now
+            && attempt.Status == VerificationStatus.Pending
             && (exceptUserId == null || attempt.UserId != exceptUserId));
+        if (va is null) return false;
+        if (IsInProcess(va)) return true;
+        va.Status = VerificationStatus.Failed;
+        await appDbContext.SaveChangesAsync();
+        return false;
     }
 
     /// <summary>
@@ -50,75 +45,58 @@ public class EmailVerificationService(
     /// <exception cref="ConflictException">The email is already claimed by another active attempt.</exception>
     public async Task<InitiateResult> Initiate(string userId, string email, EmailVerificationReason reason)
     {
-        if (await GetActiveAttempt(userId, reason) is { } activeAttempt)
-            return new VerificationInProcess(activeAttempt);
-
-        if (await IsBeingVerified(email, userId))
-            throw new ConflictException("Email is already being verified");
-
-        var credentials = new VerificationCredentials(
-            RandomNumberGenerator.GetString(CryptoConsts.Alphanumeric, CryptoConsts.TokenLength),
-            RandomNumberGenerator.GetString(CryptoConsts.Digits, CryptoConsts.CodeLength));
-
-        var attempt = new VerificationAttempt
-        {
-            UserId = userId,
-            PendingEmail = email,
-            Reason = reason,
-            TokenHash = statelessHashService.Hash(credentials.Token),
-            CodeHash = statelessHashService.Hash(credentials.Code),
-            ExpiresAt = DateTime.UtcNow.AddSeconds(_options.TtlSeconds)
-        };
-
-        appDbContext.VerificationAttempts.Add(attempt);
-        await appDbContext.SaveChangesAsync();
-
+        await using var transaction = await appDbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
         try
         {
-            await emailSender.SendEmailAsync(
-                email,
-                _options.EmailSubject,
-                _options.EmailBodyTemplate
-                    .Replace("{code}", credentials.Code)
-                    .Replace("{reason}", reason.ToString()));
-        }
-        catch
-        {
-            appDbContext.VerificationAttempts.Remove(attempt);
+            var lastAttempt = appDbContext.VerificationAttempts.FirstOrDefault(va => va.Status == VerificationStatus.Pending && va.PendingEmail == email);
+            
+            if (IsInProcess(lastAttempt)) return new VerificationInProcess(lastAttempt!);
+            if (IsOutdated(lastAttempt)) lastAttempt!.Status = VerificationStatus.Failed;
+            var credentials = new VerificationCredentials(
+                RandomNumberGenerator.GetString(CryptoConsts.Alphanumeric, CryptoConsts.TokenLength),
+                RandomNumberGenerator.GetString(CryptoConsts.Digits, CryptoConsts.CodeLength));
+            
+            var attempt = new VerificationAttempt
+            {
+                UserId = userId,
+                PendingEmail = email,
+                Reason = reason,
+                TokenHash = statelessHashService.Hash(credentials.Token),
+                CodeHash = statelessHashService.Hash(credentials.Code),
+                ExpiresAt = DateTime.UtcNow.AddSeconds(_options.TtlSeconds)
+            };
+            appDbContext.VerificationAttempts.Add(attempt);
             await appDbContext.SaveChangesAsync();
-            throw;
+            await transaction.CommitAsync();
+            return new Success<VerificationCredentials>(credentials);
         }
-
-        return new Success<VerificationCredentials>(credentials);
+        finally
+        {
+            await transaction.CommitAsync();
+        }
     }
 
-    /// <summary>
-    /// Completes the attempt identified by the session token. On success the user email is set to the pending one
-    /// and the attempt is marked as successful in the same save.
-    /// </summary>
-    public async Task<VerificationResults> Complete(string token, string code, EmailVerificationReason reason)
-    {
-        var tokenHash = statelessHashService.Hash(token);
-        var now = DateTime.UtcNow;
-        var attempt = await appDbContext.VerificationAttempts
-            .Include(candidate => candidate.User)
-            .FirstOrDefaultAsync(candidate =>
-                candidate.TokenHash == tokenHash
-                && !candidate.Result
-                && candidate.Reason == reason
-                && candidate.ExpiresAt > now);
+    private static bool IsInProcess(VerificationAttempt? la) => la is not null && la.ExpiresAt > DateTime.UtcNow;
 
+    private static bool IsOutdated(VerificationAttempt? la) => la is not null && la.ExpiresAt <= DateTime.UtcNow;
+
+    /// <summary>
+    /// Completes the attempt identified by the session token. On success the pending email is returned and the attempt is marked as successful.
+    /// </summary>
+    public async Task<VerificationResults> Complete(VerificationCredentials credentials, EmailVerificationReason reason)
+    {
+        var tokenHash = statelessHashService.Hash(credentials.Token);
+        var codeHash = statelessHashService.Hash(credentials.Code);
+        var attempt = await appDbContext.VerificationAttempts
+            .FirstOrDefaultAsync(candidate 
+                => (candidate.CodeHash == codeHash && candidate.TokenHash == tokenHash) 
+                   && candidate.Status == VerificationStatus.Pending
+                   && candidate.Reason == reason
+                   && candidate.ExpiresAt > DateTime.UtcNow);
         if (attempt is null)
             return new NoActiveAttempt();
-
-        if (!statelessHashService.Verify(code, attempt.CodeHash))
-            return new Fail(VerificationFailReason.WrongCode);
-
-        var user = attempt.User;
-        user.Email = attempt.PendingEmail;
-        attempt.Result = true;
+        attempt.Status = VerificationStatus.Succeeded;
         await appDbContext.SaveChangesAsync();
-
-        return new Success<User>(user);
+        return new Success<string>(attempt.PendingEmail);
     }
 }
