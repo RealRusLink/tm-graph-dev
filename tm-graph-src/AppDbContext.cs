@@ -35,7 +35,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<VerificationAttempt>().HasOne(va => va.User).WithMany().HasForeignKey(va => va.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.CodeHash);
         modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.TokenHash);
-        modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.PendingEmail);
+        modelBuilder.Entity<VerificationAttempt>().HasIndex(va => va.PendingEmail)
+            .HasFilter($"\"{nameof(VerificationAttempt.Status)}\" = {(int)VerificationStatus.Pending}").IsUnique();
 
     }
 };
@@ -86,7 +87,7 @@ public class VerificationAttempt
     
     public DateTime ExpiresAt { get; set; }
 
-    public bool Result { get; set; } = false;
+    public VerificationStatus Status { get; set; } = VerificationStatus.Pending;
 }
 
 public class Connection

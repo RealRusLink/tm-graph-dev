@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261113110536_VerificationAndSessionTimestamps";
+    public override string LastMigrationId => "20261124094555_VerificationSystem";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,7 +161,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Reason")
                     .HasColumnType("INTEGER");
 
-                b.Property<bool>("Result")
+                b.Property<int>("Status")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("TokenHash")
@@ -176,7 +176,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CodeHash");
 
-                b.HasIndex("PendingEmail");
+                b.HasIndex("PendingEmail")
+                    .IsUnique()
+                    .HasFilter("\"Status\" = 0");
 
                 b.HasIndex("TokenHash");
 

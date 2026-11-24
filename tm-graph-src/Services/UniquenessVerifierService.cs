@@ -4,7 +4,7 @@ using tm_graph_src.Exceptions;
 
 namespace tm_graph_src.Services;
 
-public class UniquenessVerifierService(AppDbContext appDbContext, IPendingEmailQuery pendingEmails)
+public class UniquenessVerifierService(AppDbContext appDbContext, IPendingEmailQuery pendingEmail)
 {
     /// <summary>
     /// Verifies that the username and email of the user are free to use.
@@ -28,7 +28,7 @@ public class UniquenessVerifierService(AppDbContext appDbContext, IPendingEmailQ
         var emailRegistered = await appDbContext.Users.AnyAsync(u => u.Email == email);
         if (emailRegistered) throw new ConflictException("User with this email already exists");
 
-        if (await pendingEmails.IsBeingVerified(email))
+        if (await pendingEmail.IsBeingVerified(email))
             throw new ConflictException("User with this email is already pending");
     }
 }

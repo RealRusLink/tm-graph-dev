@@ -29,7 +29,7 @@ namespace tm_graph_src.Controllers
         
         [HttpGet("me")]
         public async Task<IActionResult> GetUser([CurrentUser]User user)
-        {
+        { 
             return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
         }
 
@@ -42,9 +42,11 @@ namespace tm_graph_src.Controllers
             User user
             )
         {
+            await using var transaction = await appDbContext.Database.BeginTransactionAsync();
             await uniquenessVerifierService.UserNameUnique(username);
             user.Username = username;
             await appDbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
         }
         

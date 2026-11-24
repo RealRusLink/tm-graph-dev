@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using tm_graph_src.Exceptions;
@@ -9,6 +9,7 @@ using tm_graph_src.Options;
 using tm_graph_src.Services;
 using tm_graph.Types;
 using Microsoft.EntityFrameworkCore;
+using static System.Text.RegularExpressions.Regex;
 
 namespace tm_graph_src.Controllers;
 
@@ -20,44 +21,27 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
 
     private const string ConfirmPath = "/api/auth/confirm";
     private const string LoginErrorMessage = "Wrong identifier or password";
+    private const string UnverifiedEmailMessage = "Your email adress is not verified yet";
 
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] CreateUserDto userDto)
     {
-        var username = userDto.Username.Trim();
-        var email = userDto.Email.Trim().ToLowerInvariant();
-        var normalized = userDto with { Username = username, Email = email };
-
-        await uniquenessVerifierService.UserUnique(normalized);
-        var user = new User()
+        userDto = userDto.Normalize();
+        var user = new User
         {
-            Username = username,
+            Username = userDto.Username,
             Email = null,
             Hash = statefulHashService.Hash(userDto.Password)
         };
+        await using var transaction = await appDbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+        await uniquenessVerifierService.UserUnique(userDto);
         appDbContext.Users.Add(user);
         await appDbContext.SaveChangesAsync();
-
-        InitiateResult initiateResult;
-        try
-        {
-            initiateResult = await emailVerificationService.Initiate(user.Id, email, EmailVerificationReason.Registration);
-        }
-        catch
-        {
-            appDbContext.Users.Remove(user);
-            await appDbContext.SaveChangesAsync();
-            throw;
-        }
-
+        var initiateResult = await emailVerificationService.Initiate(user.Id, userDto.Email, EmailVerificationReason.Registration);
         if (initiateResult is not Success<VerificationCredentials> success)
-        {
-            appDbContext.Users.Remove(user);
-            await appDbContext.SaveChangesAsync();
             throw new ConflictException("Verification is already in progress");
-        }
-
         var session = success.Payload.Token;
+        await transaction.CommitAsync();
         Response.Cookies.Append(RegisterCookieName, session, new CookieOptions()
         {
             Expires = DateTimeOffset.UtcNow.AddSeconds(options.Value.TtlSeconds),
@@ -69,17 +53,21 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
         return Accepted();
     }
 
-    [HttpPost("confirm")]
+    [HttpPost("register/confirm")]
     public async Task<IActionResult> Confirm([FromBody] ConfirmDto confirmDto)
     {
         var session = Request.Cookies[RegisterCookieName] ?? "";
+        await using var transaction = await appDbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
         var result = await emailVerificationService.Complete(
-            session,
-            confirmDto.Code,
+            new VerificationCredentials(session, confirmDto.Code),
             EmailVerificationReason.Registration);
-        if (result is not Success<User> success) throw new BadRequestException();
-        var user = success.Payload;
+        if (result is not VerificationAttempt attempt) throw new BadRequestException();
+        var user = await appDbContext.Users.FirstAsync(u => u.Id == attempt.UserId);
+        user.Email = attempt.PendingEmail;
+        await appDbContext.SaveChangesAsync();
         await HttpContext.UserSignIn(user, confirmDto.RememberMe);
+        Response.Cookies.Delete(RegisterCookieName);
+        await transaction.CommitAsync();
         return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
     }
 
@@ -88,11 +76,11 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
     {
         var identifier = loginDto.Identifier.Trim();
         User? user;
-        if (Regex.IsMatch(identifier, RegularExpressions.EmailRegex))
+        if (IsMatch(identifier, RegularExpressions.EmailRegex))
         {
             user = await appDbContext.Users.FirstOrDefaultAsync((u) => u.Email == identifier.ToLowerInvariant());
         }
-        else if (Regex.IsMatch(identifier, RegularExpressions.UsernameRegex))
+        else if (IsMatch(identifier, RegularExpressions.UsernameRegex))
         {
             user = await appDbContext.Users.FirstOrDefaultAsync((u) => u.Username == identifier);
         }
@@ -100,12 +88,12 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
         {
             throw new BadRequestException("Invalid identifier");
         }
-
         var hash = user?.Hash ?? statefulHashService.DummyHash;
         var passwordMatches = statefulHashService.Verify(hash, loginDto.Password);
         if (user is null || !passwordMatches) throw new BadRequestException(LoginErrorMessage);
+        if (user.Email is null) throw new BadRequestException(UnverifiedEmailMessage);
         await HttpContext.UserSignIn(user, loginDto.RememberMe);
-        return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
+        return Ok(new PublicUserDto(user.Id, user.Username, user.Email!));
     }
 
     [HttpPost("logout")]
@@ -121,17 +109,25 @@ public record CreateUserDto(
     [MinLength(3)]
     [RegularExpression(@"^[a-zA-Z0-9_]+$", ErrorMessage = "Invalid username")]
     string Username,
-    
+
     [MaxLength(64)]
     [MinLength(8)]
-    [EmailAddress] 
+    [EmailAddress]
     string Email,
-    
-    [MaxLength(64)]
-    [MinLength(8)]
-    string Password
-    
-);
+
+    [MaxLength(64)] [MinLength(8)] string Password
+
+)
+{
+    public CreateUserDto Normalize()
+    {
+        return this with
+        {
+            Username = Username.Trim(), 
+            Email = Email.Trim().ToLowerInvariant()
+        };
+    }
+};
 
 public record LoginDto(
     [MaxLength(64)]
