@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using tm_graph_src.Exceptions;
 using tm_graph_src.Extensions;
+using tm_graph_src.Http;
 using tm_graph_src.Options;
 using tm_graph_src.Services;
 using tm_graph.Types;
@@ -17,9 +18,9 @@ namespace tm_graph_src.Controllers;
 [Route("api/[controller]")]
 public class AuthController(AppDbContext appDbContext, EmailVerificationService emailVerificationService, UniquenessVerifierService uniquenessVerifierService, StatefulHashService statefulHashService, IOptions<EmailVerificationCodeOptions> options) : ControllerBase
 {
-    public const string RegisterCookieName = "X-Register-Verification-Token";
+    public const string RegisterCookieName = VerificationCookies.RegistrationName;
 
-    private const string ConfirmPath = "/api/auth/confirm";
+    private const string ConfirmPath = "/api/auth/register/confirm";
     private const string LoginErrorMessage = "Wrong identifier or password";
     private const string UnverifiedEmailMessage = "Your email adress is not verified yet";
 
@@ -42,14 +43,8 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
             throw new ConflictException("Verification is already in progress");
         var session = success.Payload.Token;
         await transaction.CommitAsync();
-        Response.Cookies.Append(RegisterCookieName, session, new CookieOptions()
-        {
-            Expires = DateTimeOffset.UtcNow.AddSeconds(options.Value.TtlSeconds),
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Path = ConfirmPath
-        });
+        Response.Cookies.Append(RegisterCookieName, session,
+            VerificationCookies.Options(options.Value.TtlSeconds, ConfirmPath));
         return Accepted();
     }
 
@@ -66,7 +61,7 @@ public class AuthController(AppDbContext appDbContext, EmailVerificationService 
         user.Email = attempt.PendingEmail;
         await appDbContext.SaveChangesAsync();
         await HttpContext.UserSignIn(user, confirmDto.RememberMe);
-        Response.Cookies.Delete(RegisterCookieName);
+        VerificationCookies.Delete(Response, EmailVerificationReason.Registration, ConfirmPath);
         await transaction.CommitAsync();
         return Ok(new PublicUserDto(user.Id, user.Username, user.Email));
     }
@@ -142,7 +137,7 @@ public record LoginDto(
 
 public record ConfirmDto(
     [Required]
-    [RegularExpression(@"^[0-9]{12}$", ErrorMessage = "Invalid code")]
+    [RegularExpression(RegularExpressions.VerificationCodeRegex, ErrorMessage = "Invalid code")]
     string Code,
     [property: JsonPropertyName("remember_me")]
     bool RememberMe = false
