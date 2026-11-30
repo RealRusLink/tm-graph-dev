@@ -78,7 +78,8 @@ public class EmailVerificationService(
     /// <summary>
     /// Completes the attempt identified by the session token. On success the pending email is returned and the attempt is marked as successful.
     /// </summary>
-    public async Task<VerificationResults> Complete(VerificationCredentials credentials, EmailVerificationReason reason)
+    /// <param name="userId">When set, only an attempt belonging to this user can be completed.</param>
+    public async Task<VerificationResults> Complete(VerificationCredentials credentials, EmailVerificationReason reason, string? userId = null)
     {
         var tokenHash = statelessHashService.Hash(credentials.Token);
         var codeHash = statelessHashService.Hash(credentials.Code);
@@ -87,7 +88,8 @@ public class EmailVerificationService(
                 => (candidate.CodeHash == codeHash && candidate.TokenHash == tokenHash) 
                    && candidate.Status == VerificationStatus.Pending
                    && candidate.Reason == reason
-                   && candidate.ExpiresAt > DateTime.UtcNow);
+                   && candidate.ExpiresAt > DateTime.UtcNow
+                   && (userId == null || candidate.UserId == userId));
         if (attempt is null)
             return new NoActiveAttempt();
         attempt.Status = VerificationStatus.Succeeded;
