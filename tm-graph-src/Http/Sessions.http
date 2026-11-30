@@ -28,7 +28,7 @@ Accept: application/json
 
 ### 2. Confirm
 # @name confirm
-POST {{host}}/api/auth/confirm
+POST {{host}}/api/auth/register/confirm
 Content-Type: application/json
 Accept: application/json
 
