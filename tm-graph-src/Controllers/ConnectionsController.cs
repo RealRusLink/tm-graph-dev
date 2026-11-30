@@ -78,7 +78,7 @@ public class ConnectionsController(AppDbContext appDbContext) : Controller
             .Include(c => c.To)
             .ToListAsync();
         if (!connections.All(c => TryEnsureRecordAccess(c.To, user) && TryEnsureRecordAccess(c.From, user))) throw new ForbiddenException();
-        return Ok(connections);
+        return Ok(connections.Select(c => new PublicConnection(c.Id, c.FromId, c.ToId)));
     }
 
     [HttpDelete("{connectionId}")]

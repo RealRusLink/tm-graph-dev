@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using tm_graph_src;
 using tm_graph_src.Binders;
+using tm_graph_src.Extensions;
 using tm_graph_src.Options;
 using tm_graph_src.Services;
 using tm_graph.Services;
@@ -26,9 +26,7 @@ builder.Services.AddOptions<SessionLifetimeOptions>()
         "Session:LongLifetime must be greater than or equal to Session:ShortLifetime.")
     .ValidateOnStart();
 
-builder.Services.AddOptions<DbOptions>()
-    .Bind(builder.Configuration.GetSection(DbOptions.SectionName))
-    .ValidateOnStart();
+builder.Services.AddAppDatabase(builder.Configuration);
 
 builder.Services.AddSingleton<IEmailSender, EmailSenderService>();
 builder.Services.AddSingleton<StatefulHashService>();
@@ -37,13 +35,6 @@ builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddScoped<IPendingEmailQuery>(provider => provider.GetRequiredService<EmailVerificationService>());
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<UniquenessVerifierService>();
-
-builder.Services.AddDbContext<AppDbContext>((services, options) =>
-    {
-        var dbConfig = services.GetService<IOptions<DbOptions>>();
-        options.UseSqlite(dbConfig!.Value.ConnectionString);
-    }
-    );
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
