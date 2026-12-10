@@ -110,7 +110,7 @@ public record CreateUserDto(
     [EmailAddress]
     string Email,
 
-    [MaxLength(64)] [MinLength(8)] string Password
+    [MaxLength(64)][MinLength(8)] string Password
 
 )
 {
@@ -118,7 +118,7 @@ public record CreateUserDto(
     {
         return this with
         {
-            Username = Username.Trim(), 
+            Username = Username.Trim(),
             Email = Email.Trim().ToLowerInvariant()
         };
     }

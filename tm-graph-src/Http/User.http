@@ -1,0 +1,97 @@
+# User endpoints - requires authentication (session cookie)
+# Uses variables from http-client.env.json / http-client.private.env.json
+# Env: dev
+
+### Get current user profile
+# @name getMe
+GET {{host}}/api/user/me
+Accept: application/json
+
+> {%
+    client.test("get me: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Change username
+# @name changeUsername
+POST {{host}}/api/user/username
+Content-Type: application/json
+Accept: application/json
+
+"{{newUsername}}"
+
+> {%
+    client.test("change username: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Request email change
+# @name requestEmailChange
+POST {{host}}/api/user/email
+Content-Type: application/json
+Accept: application/json
+
+{
+  "newEmail": "{{newEmail}}"
+}
+
+> {%
+    client.test("request email change: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+@emailChangeCookie = email_change_verification={{requestEmailChange.response.headers.set-cookie[0].match(/email_change_verification=([^;]+)/)[1]}}
+
+
+### Confirm email change (code sent via email)
+# @name confirmEmailChange
+POST {{host}}/api/user/email/confirm
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "{{emailChangeCode}}"
+}
+
+> {%
+    client.test("confirm email change: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Request password reset
+# @name requestPasswordReset
+POST {{host}}/api/user/password
+Accept: application/json
+
+> {%
+    client.test("request password reset: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+@passwordResetCookie = password_reset_verification={{requestPasswordReset.response.headers.set-cookie[0].match(/password_reset_verification=([^;]+)/)[1]}}
+
+
+### Confirm password reset (code sent via email)
+# @name confirmPasswordReset
+POST {{host}}/api/user/password/confirm
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "{{passwordResetCode}}",
+  "password": "{{newPassword}}"
+}
+
+> {%
+    client.test("confirm password reset: 204 No Content", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}

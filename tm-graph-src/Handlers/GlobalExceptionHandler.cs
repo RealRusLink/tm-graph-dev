@@ -9,14 +9,14 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (exception is not AppException) logger.LogError(exception, string.Empty);
-        var e = exception is AppException ae ? ae : new InternalServerErrorException(); 
+        var e = exception is AppException ae ? ae : new InternalServerErrorException();
         var problem = new ProblemDetails
         {
             Status = e.StatusCode,
             Title = "Error",
             Detail = e.Details
         };
-        httpContext.Response.StatusCode =  e.StatusCode;
+        httpContext.Response.StatusCode = e.StatusCode;
         httpContext.Response.ContentType = "application/json";
         await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
         return true;

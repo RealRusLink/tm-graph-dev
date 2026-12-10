@@ -1,0 +1,70 @@
+# Connections endpoints - requires authentication (session cookie)
+# Uses variables from http-client.env.json / http-client.private.env.json
+# Env: dev
+
+### Create connection between two records (must have same parent)
+# @name createConnection
+POST {{host}}/api/connections
+Content-Type: application/json
+Accept: application/json
+
+{
+  "from": "{{fromRecordId}}",
+  "to": "{{toRecordId}}"
+}
+
+> {%
+    client.test("create connection: 201 Created", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+    });
+%}
+
+@connectionId = {{createConnection.response.body.connectionId}}
+
+
+### Get connections FROM a record (outgoing)
+# @name getConnectionsFrom
+GET {{host}}/api/connections/from/{{recordId}}
+Accept: application/json
+
+> {%
+    client.test("get connections from: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Get connections TO a record (incoming)
+# @name getConnectionsTo
+GET {{host}}/api/connections/to/{{recordId}}
+Accept: application/json
+
+> {%
+    client.test("get connections to: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Get all connections between children of a parent
+# @name getChildrenConnections
+GET {{host}}/api/connections/children-of/{{parentId}}
+Accept: application/json
+
+> {%
+    client.test("get children connections: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Delete connection by ID
+# @name deleteConnection
+DELETE {{host}}/api/connections/{{connectionId}}
+Accept: application/json
+
+> {%
+    client.test("delete connection: 204 No Content or 404", function () {
+        client.assert(response.status === 204 || response.status === 404, "Expected 204 or 404, got " + response.status);
+    });
+%}

@@ -12,14 +12,14 @@ namespace tm_graph_src.Controllers;
 [Authorize]
 public class ConnectionsController(AppDbContext appDbContext) : Controller
 {
-    
-    
+
+
     [HttpPost]
     public async Task<IActionResult> CreateConnection([FromBody] CreateConnection createConnection, [CurrentUser] User user)
     {
         if (createConnection.from == createConnection.to)
             throw new BadRequestException("You can't connect a record to itself");
-        await using var transaction =  await appDbContext.Database.BeginTransactionAsync();
+        await using var transaction = await appDbContext.Database.BeginTransactionAsync();
         var from = await appDbContext.Records.FindAsync(createConnection.from);
         var to = await appDbContext.Records.FindAsync(createConnection.to);
         if (from is null || to is null) throw new NotFoundException();
@@ -83,8 +83,8 @@ public class ConnectionsController(AppDbContext appDbContext) : Controller
 
     [HttpDelete("{connectionId}")]
     public async Task<IActionResult> DeleteConnection(string connectionId, [CurrentUser] User user)
-    {   
-        await using var transaction =  await appDbContext.Database.BeginTransactionAsync();
+    {
+        await using var transaction = await appDbContext.Database.BeginTransactionAsync();
         var connection = await appDbContext.Connections
             .Include(c => c.From)
             .Include(c => c.To)
@@ -117,8 +117,8 @@ public class ConnectionsController(AppDbContext appDbContext) : Controller
 
     private static bool TryEnsureRecordAccess(Record? record, User user)
         => record is not null && user.IsOwner(record);
-    
-    
+
+
 }
 
 

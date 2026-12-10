@@ -87,7 +87,7 @@ public class UserController(
         await transaction.CommitAsync();
         return NoContent();
     }
-    
+
     private async Task<IActionResult> BeginVerification(
         User user,
         string email,
@@ -106,7 +106,7 @@ public class UserController(
             VerificationCookies.Options(emailCodeOptions.Value.TtlSeconds, VerificationCookiePath));
         return Ok();
     }
-    
+
     private async Task<VerificationAttempt> CompleteVerification(
         User user,
         string code,

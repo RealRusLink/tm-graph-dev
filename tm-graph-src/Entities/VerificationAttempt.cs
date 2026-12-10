@@ -2,7 +2,7 @@ using tm_graph.Types;
 
 namespace tm_graph_src;
 
-public class VerificationAttempt: IOwnable
+public class VerificationAttempt : IOwnable
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
 

@@ -1,0 +1,19 @@
+@baseUrl = https://localhost
+
+# ===========================================
+# COOKIES - Auto-captured from responses
+# ===========================================
+# sessionCookie      - captured after login/register confirm
+# registerCookie     - captured after register (set manually from response)
+# emailChangeCookie  - captured after POST /api/user/email
+# passwordResetCookie - captured after POST /api/user/password
+
+# ===========================================
+# RECORD/CONNECTION IDs - Auto-captured from responses
+# ===========================================
+# recordId         - captured after create record (root or child)
+# parentRecordId   - same as recordId after creating parent
+# fromRecordId     - set manually to desired record ID
+# toRecordId       - set manually to desired record ID
+# newParentId      - set manually to desired record ID
+# connectionId     - captured after create connection

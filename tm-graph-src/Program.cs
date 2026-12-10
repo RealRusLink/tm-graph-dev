@@ -60,7 +60,7 @@ builder.Services.AddRouting(options =>
 });
 
 var app = builder.Build();
-    
+
 if (!EF.IsDesignTime)
 {
     using var scope = app.Services.CreateScope();

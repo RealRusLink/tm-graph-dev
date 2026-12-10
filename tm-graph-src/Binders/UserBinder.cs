@@ -53,12 +53,12 @@ public class UserBinder(AppDbContext appDbContext) : IModelBinder
         var metadata = modelBindingContext.ModelMetadata;
         if (metadata.MetadataKind == ModelMetadataKind.Parameter &&
             metadata is DefaultModelMetadata defaultModelMetadata
-            && defaultModelMetadata.Attributes.ParameterAttributes?.OfType<CurrentUserAttribute>().FirstOrDefault() 
+            && defaultModelMetadata.Attributes.ParameterAttributes?.OfType<CurrentUserAttribute>().FirstOrDefault()
                 is { } currentUserAttribute) return currentUserAttribute.TrackingMode;
         throw new NullReferenceException($"No {nameof(CurrentUserAttribute)} attribute");
     }
-    
-    
+
+
 }
 
 public class UserBinderProvider : IModelBinderProvider
@@ -84,7 +84,7 @@ public class CurrentUserAttribute : ModelBinderAttribute<UserBinder>
         TrackingMode = trackingMode;
         BindingSource = BindingSource.Special;
     }
-    
+
 
 };
 

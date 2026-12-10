@@ -1,0 +1,51 @@
+@baseUrl = https://localhost
+@userUrl = {{baseUrl}}/api/user
+
+### Get current user profile
+GET {{userUrl}}/me
+Cookie: {{sessionCookie}}
+
+### Change username
+POST {{userUrl}}/username
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+"newusername"
+
+### Request email change
+# @name requestEmailChange
+POST {{userUrl}}/email
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "newEmail": "newemail@example.com"
+}
+
+@emailChangeCookie = email_change_verification={{requestEmailChange.response.headers.set-cookie[0].match(/email_change_verification=([^;]+)/)[1]}}
+
+### Confirm email change (code comes via email)
+POST {{userUrl}}/email/confirm
+Content-Type: application/json
+Cookie: {{sessionCookie}}; {{emailChangeCookie}}
+
+{
+  "code": "123456789012"
+}
+
+### Request password reset
+# @name requestPasswordReset
+POST {{userUrl}}/password
+Cookie: {{sessionCookie}}
+
+@passwordResetCookie = password_reset_verification={{requestPasswordReset.response.headers.set-cookie[0].match(/password_reset_verification=([^;]+)/)[1]}}
+
+### Confirm password reset (code comes via email)
+POST {{userUrl}}/password/confirm
+Content-Type: application/json
+Cookie: {{sessionCookie}}; {{passwordResetCookie}}
+
+{
+  "code": "123456789012",
+  "password": "newpassword123"
+}

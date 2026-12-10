@@ -1,0 +1,31 @@
+@baseUrl = https://localhost
+@connectionsUrl = {{baseUrl}}/api/connections
+
+### Create connection between two records (must have same parent)
+# @name createConnection
+POST {{connectionsUrl}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "from": "{{fromRecordId}}",
+  "to": "{{toRecordId}}"
+}
+
+@connectionId = {{createConnection.response.body.connectionId}}
+
+### Get connections FROM a record (outgoing)
+GET {{connectionsUrl}}/from/{{recordId}}
+Cookie: {{sessionCookie}}
+
+### Get connections TO a record (incoming)
+GET {{connectionsUrl}}/to/{{recordId}}
+Cookie: {{sessionCookie}}
+
+### Get all connections between children of a parent
+GET {{connectionsUrl}}/children-of/{{parentId}}
+Cookie: {{sessionCookie}}
+
+### Delete connection by ID
+DELETE {{connectionsUrl}}/{{connectionId}}
+Cookie: {{sessionCookie}}

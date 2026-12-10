@@ -1,6 +1,6 @@
 namespace tm_graph_src;
 
-public class Record: IOwnable
+public class Record : IOwnable
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
 

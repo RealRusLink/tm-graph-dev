@@ -1,0 +1,112 @@
+# Records endpoints - requires authentication (session cookie)
+# Uses variables from http-client.env.json / http-client.private.env.json
+# Env: dev
+
+### Get all records
+# @name getRecords
+GET {{host}}/api/records
+Accept: application/json
+
+> {%
+    client.test("get records: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Get record by ID
+# @name getRecord
+GET {{host}}/api/records/{{recordId}}
+Accept: application/json
+
+> {%
+    client.test("get record: 200 OK or 404", function () {
+        client.assert(response.status === 200 || response.status === 404, "Expected 200 or 404, got " + response.status);
+    });
+%}
+
+
+### Get children record IDs
+# @name getChildrenIds
+GET {{host}}/api/records/{{recordId}}/children
+Accept: application/json
+
+> {%
+    client.test("get children: 200 OK", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+    });
+%}
+
+
+### Create new root record
+# @name createRecord
+POST {{host}}/api/records
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{recordName}}",
+  "parentId": null,
+  "description": "{{recordDescription}}"
+}
+
+> {%
+    client.test("create record: 201 Created", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+    });
+%}
+
+@recordId = {{createRecord.response.body.id}}
+@parentRecordId = {{createRecord.response.body.id}}
+
+
+### Create child record
+# @name createChildRecord
+POST {{host}}/api/records
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{childRecordName}}",
+  "parentId": "{{parentRecordId}}",
+  "description": "{{childRecordDescription}}"
+}
+
+> {%
+    client.test("create child record: 201 Created", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+    });
+%}
+
+@recordId = {{createChildRecord.response.body.id}}
+
+
+### Update record
+# @name updateRecord
+PUT {{host}}/api/records/{{recordId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{updatedRecordName}}",
+  "parentId": "{{newParentId}}",
+  "description": "{{updatedRecordDescription}}"
+}
+
+> {%
+    client.test("update record: 204 No Content or 404", function () {
+        client.assert(response.status === 204 || response.status === 404, "Expected 204 or 404, got " + response.status);
+    });
+%}
+
+
+### Delete record
+# @name deleteRecord
+DELETE {{host}}/api/records/{{recordId}}
+Accept: application/json
+
+> {%
+    client.test("delete record: 204 No Content or 404", function () {
+        client.assert(response.status === 204 || response.status === 404, "Expected 204 or 404, got " + response.status);
+    });
+%}

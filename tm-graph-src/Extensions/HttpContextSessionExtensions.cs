@@ -29,5 +29,5 @@ public static class HttpContextSessionExtensions
     {
         await context.SignOutAsync();
     }
-    
+
 }

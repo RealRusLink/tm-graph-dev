@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using tm_graph_src.Exceptions;
 using tm_graph_src.Options;
-    
+
 namespace tm_graph_src.Services;
 
 public class SessionAuthenticationHandler(
@@ -24,7 +24,7 @@ public class SessionAuthenticationHandler(
         var sessionToken = Request.Cookies[SessionCookieName];
         if (sessionToken is null) return AuthenticateResult.NoResult();
         var session = await sessionService.GetSessionWithUser(sessionToken);
-        if (session is null) 
+        if (session is null)
         {
             Response.Cookies.Delete(SessionCookieName);
             return AuthenticateResult.Fail("Bad session token");
@@ -79,13 +79,14 @@ public class SessionAuthenticationHandler(
             MaxAge = lifetime
         });
     }
-    
-    private async Task _revoke(HttpContext context){        
+
+    private async Task _revoke(HttpContext context)
+    {
         var token = context.Request.Cookies[SessionCookieName];
         if (token is not null)
         {
             await sessionService.RevokeSession(token);
         }
     }
-    
+
 }

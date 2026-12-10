@@ -1,0 +1,58 @@
+@baseUrl = https://localhost
+@authUrl = {{baseUrl}}/api/auth
+
+### Register new user
+# @name registerUser
+POST {{authUrl}}/register
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### Confirm registration (code comes via email, extract from FakeEmailSender logs)
+# After registering, copy the code from the email output and use it here
+# The registration cookie is automatically set in the response
+# @name confirmRegistration
+POST {{authUrl}}/register/confirm
+Content-Type: application/json
+Cookie: {{registerCookie}}
+
+{
+  "code": "123456789012",
+  "remember_me": false
+}
+
+@sessionCookie = session_token={{confirmRegistration.response.headers.set-cookie[0].match(/session_token=([^;]+)/)[1]}}
+
+### Login with email
+# @name loginEmail
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "identifier": "test@example.com",
+  "password": "password123",
+  "remember_me": false
+}
+
+@sessionCookie = session_token={{loginEmail.response.headers.set-cookie[0].match(/session_token=([^;]+)/)[1]}}
+
+### Login with username
+# @name loginUsername
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "identifier": "testuser",
+  "password": "password123",
+  "remember_me": true
+}
+
+@sessionCookie = session_token={{loginUsername.response.headers.set-cookie[0].match(/session_token=([^;]+)/)[1]}}
+
+### Logout
+POST {{authUrl}}/logout
+Cookie: {{sessionCookie}}

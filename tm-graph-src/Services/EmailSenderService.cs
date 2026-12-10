@@ -41,5 +41,5 @@ public class EmailSenderService(IOptions<EmailOptions> emailOptions) : IEmailSen
             }
         }
     }
-    
+
 }

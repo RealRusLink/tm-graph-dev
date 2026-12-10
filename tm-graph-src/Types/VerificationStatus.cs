@@ -2,7 +2,7 @@ namespace tm_graph.Types;
 
 public enum VerificationStatus
 {
-    Pending, 
+    Pending,
     Failed,
     Succeeded
 }

@@ -1,0 +1,59 @@
+@baseUrl = https://localhost
+@recordsUrl = {{baseUrl}}/api/records
+
+### Get all records
+GET {{recordsUrl}}
+Cookie: {{sessionCookie}}
+
+### Get record by ID
+GET {{recordsUrl}}/{{recordId}}
+Cookie: {{sessionCookie}}
+
+### Get children record IDs
+GET {{recordsUrl}}/{{recordId}}/children
+Cookie: {{sessionCookie}}
+
+### Create new record (root)
+# @name createRecord
+POST {{recordsUrl}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "name": "New Record",
+  "parentId": null,
+  "description": "Optional description"
+}
+
+@recordId = {{createRecord.response.body.id}}
+@parentRecordId = {{createRecord.response.body.id}}
+
+### Create child record
+# @name createChildRecord
+POST {{recordsUrl}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "name": "Child Record",
+  "parentId": "{{parentRecordId}}",
+  "description": "Child of parentRecordId"
+}
+
+@recordId = {{createChildRecord.response.body.id}}
+
+### Update record
+# @name updateRecord
+PUT {{recordsUrl}}/{{recordId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "name": "Updated Name",
+  "parentId": "{{newParentId}}",
+  "description": "Updated description"
+}
+
+### Delete record
+DELETE {{recordsUrl}}/{{recordId}}
+Cookie: {{sessionCookie}}

@@ -63,8 +63,8 @@ public class EmailVerificationService(
         };
         appDbContext.VerificationAttempts.Add(attempt);
         await appDbContext.SaveChangesAsync();
-        await emailSender.SendEmailAsync(email, 
-            _options.EmailSubject, 
+        await emailSender.SendEmailAsync(email,
+            _options.EmailSubject,
             _options.EmailBodyTemplate
                 .Replace("{code}", credentials.Code)
                 .Replace("{reason}", reason.ToString()));
@@ -84,8 +84,8 @@ public class EmailVerificationService(
         var tokenHash = statelessHashService.Hash(credentials.Token);
         var codeHash = statelessHashService.Hash(credentials.Code);
         var attempt = await appDbContext.VerificationAttempts
-            .FirstOrDefaultAsync(candidate 
-                => (candidate.CodeHash == codeHash && candidate.TokenHash == tokenHash) 
+            .FirstOrDefaultAsync(candidate
+                => (candidate.CodeHash == codeHash && candidate.TokenHash == tokenHash)
                    && candidate.Status == VerificationStatus.Pending
                    && candidate.Reason == reason
                    && candidate.ExpiresAt > DateTime.UtcNow

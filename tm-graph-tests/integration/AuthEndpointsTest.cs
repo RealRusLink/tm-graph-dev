@@ -10,25 +10,26 @@ using tm_graph_src.Services;
 
 namespace tm_graph_tests;
 
-public class AuthEndpointsTest : IDisposable
+public class AuthEndpointsTest : IAsyncLifetime
 {
     private const string Password = "password123";
 
-    private readonly AuthApiFactory _factory = new();
-    private readonly HttpClient _client;
+    private readonly AppApiFactory _factory = new();
+    private HttpClient _client = null!;
 
-    public AuthEndpointsTest()
+    public async Task InitializeAsync()
     {
+        await _factory.InitializeAsync();
         _client = CreateClient(_factory);
     }
 
-    public void Dispose()
+    public async Task DisposeAsync()
     {
         _client.Dispose();
-        _factory.Dispose();
+        await _factory.DisposeAsync();
     }
 
-    private static HttpClient CreateClient(AuthApiFactory factory) =>
+    private static HttpClient CreateClient(AppApiFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -43,7 +44,7 @@ public class AuthEndpointsTest : IDisposable
         _client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(username, email, password));
 
     private Task<HttpResponseMessage> ConfirmAsync(string code, bool rememberMe = false) =>
-        _client.PostAsJsonAsync("/api/auth/confirm", new ConfirmRequest(code, rememberMe));
+        _client.PostAsJsonAsync("/api/auth/register/confirm", new ConfirmRequest(code, rememberMe));
 
     private Task<HttpResponseMessage> LoginAsync(
         string identifier,
@@ -95,7 +96,7 @@ public class AuthEndpointsTest : IDisposable
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.Contains($"{AuthController.RegisterCookieName}=", cookie);
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("path=/api/auth/confirm", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("path=/api/auth/register/confirm", cookie, StringComparison.OrdinalIgnoreCase);
 
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -135,8 +136,11 @@ public class AuthEndpointsTest : IDisposable
         Assert.Equal("newuser", dto.Username);
         Assert.Equal("new@example.com", dto.Email);
 
-        var cookie = Assert.Single(confirm.Headers.GetValues("Set-Cookie"));
-        Assert.Contains($"{SessionAuthenticationHandler.SessionCookieName}=", cookie);
+        var cookies = confirm.Headers.GetValues("Set-Cookie");
+        Assert.Contains(cookies, c =>
+            c.StartsWith($"{SessionAuthenticationHandler.SessionCookieName}=", StringComparison.Ordinal));
+        Assert.Contains(cookies, c =>
+            c.StartsWith($"{AuthController.RegisterCookieName}=", StringComparison.Ordinal));
 
         using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -189,7 +193,7 @@ public class AuthEndpointsTest : IDisposable
         using var client = CreateClient(_factory);
 
         var response = await client.PostAsJsonAsync(
-            "/api/auth/confirm",
+            "/api/auth/register/confirm",
             new ConfirmRequest("123456789012", false));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

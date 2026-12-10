@@ -98,7 +98,7 @@ public class AuthControllerTest : IDisposable
         var cookie = Assert.Single(_controller.Response.Headers.SetCookie);
         Assert.Contains($"{CookieName}=", cookie);
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("path=/api/auth/confirm", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("path=/api/auth/register/confirm", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

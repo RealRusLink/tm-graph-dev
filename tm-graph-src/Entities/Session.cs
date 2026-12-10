@@ -1,6 +1,6 @@
 namespace tm_graph_src;
 
-public class Session: IOwnable
+public class Session : IOwnable
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string UserAgent { get; set; } = null!;

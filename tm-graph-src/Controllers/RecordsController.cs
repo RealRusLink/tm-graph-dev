@@ -34,7 +34,7 @@ public class RecordsController(AppDbContext appDbContext) : ControllerBase
         if (record == null) throw new NotFoundException("Record does not exist");
         return Ok(record);
     }
-    
+
     [HttpGet("{id}/children")]
     public async Task<IActionResult> GetChildrenIds([CurrentUser] User user, string id)
     {

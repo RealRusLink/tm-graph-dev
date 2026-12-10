@@ -15,7 +15,7 @@ public static class CryptoConsts
     public const string Alphanumeric = Letters + Digits;
 
     public const int TokenLength = 32;
-    
+
     public const int CodeLength = 12;
 
 }
