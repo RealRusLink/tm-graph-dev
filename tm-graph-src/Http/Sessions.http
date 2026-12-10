@@ -1,9 +1,10 @@
 # Env: dev (http-client.env.json + http-client.private.env.json).
 # First run: copy http-client.private.env.example.json and fill it.
-# Start: dotnet run --launch-profile https
+# Envs: "dev" = dotnet run --launch-profile https (https://localhost:7075),
+#       "compose" = docker compose up (http://localhost:8080).
 # After register, put the emailed code into verificationCode, then run confirm.
 # remember_me = true uses the long session lifetime, false uses the short one.
-# Change username/email (or delete app.db) between runs to avoid 409.
+# Change username/email (or reset the database volume) between runs to avoid 409.
 # Cookies are handled automatically.
 
 

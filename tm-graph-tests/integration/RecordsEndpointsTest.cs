@@ -27,7 +27,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_ShouldPersistForCurrentUser()
     {
         var user = await RegisterAndConfirmAsync(_client);
@@ -49,7 +49,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal("root", stored.Name);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_WithParent_ShouldSetParentId()
     {
         await RegisterAndConfirmAsync(_client);
@@ -64,7 +64,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(parent.Id, created.ParentId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_WithMissingParent_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -76,7 +76,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_WithAnotherUsersParent_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -92,7 +92,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_WithEmptyName_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -104,7 +104,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateRecord_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -116,7 +116,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecords_ShouldReturnOnlyCurrentUsersRecords()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -134,7 +134,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.DoesNotContain(records, r => r.Id == foreign.Id);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecords_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -144,7 +144,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecord_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -154,7 +154,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecord_ShouldReturnOwnRecord()
     {
         await RegisterAndConfirmAsync(_client);
@@ -166,7 +166,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(created, await ReadRecordAsync(response));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecord_ForAnotherUsersRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -180,7 +180,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetRecord_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -190,7 +190,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_ShouldPersistChanges()
     {
         await RegisterAndConfirmAsync(_client);
@@ -208,7 +208,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal("new description", updated.Description);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_WithSelfParent_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -224,7 +224,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Null((await ReadRecordAsync(get)).ParentId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_UnderOwnDescendant_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -239,7 +239,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_ToAnotherUsersParent_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -256,7 +256,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -268,7 +268,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_ForAnotherUsersRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -284,7 +284,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -296,7 +296,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_WhenParentChanges_ShouldDeleteRecordConnections()
     {
         await RegisterAndConfirmAsync(_client);
@@ -320,7 +320,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.False(await db.Connections.AnyAsync(c => c.FromId == first.Id || c.ToId == first.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateRecord_WhenParentDoesNotChange_ShouldKeepRecordConnections()
     {
         await RegisterAndConfirmAsync(_client);
@@ -342,7 +342,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.True(await db.Connections.AnyAsync(c => c.FromId == first.Id && c.ToId == second.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_ShouldRemoveRecord()
     {
         await RegisterAndConfirmAsync(_client);
@@ -356,7 +356,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_ShouldCascadeChildren()
     {
         await RegisterAndConfirmAsync(_client);
@@ -373,7 +373,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.False(await db.Records.AnyAsync(r => r.Id == child.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_ForAnotherUsersRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -391,7 +391,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.True(await db.Records.AnyAsync(r => r.Id == foreign.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -401,7 +401,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -411,7 +411,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteRecord_ShouldCascadeDeleteConnections()
     {
         await RegisterAndConfirmAsync(_client);
@@ -431,7 +431,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.False(await db.Connections.AnyAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenIds_ShouldReturnDirectChildrenOnly()
     {
         await RegisterAndConfirmAsync(_client);
@@ -448,7 +448,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(new[] { child.Id }, ids);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenIds_WithoutChildren_ShouldReturnEmptyList()
     {
         await RegisterAndConfirmAsync(_client);
@@ -462,7 +462,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Empty(ids);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenIds_ForAnotherUsersRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -476,7 +476,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenIds_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -486,7 +486,7 @@ public class RecordsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenIds_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);

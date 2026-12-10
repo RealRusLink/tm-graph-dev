@@ -4,7 +4,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "tm-graph", "tm-graph-src\tm
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{53EC41E6-8489-436C-8BA0-B5CABE7827DA}"
 	ProjectSection(SolutionItems) = preProject
-		compose.yaml = compose.yaml
+		tm-graph-src\compose.yaml = tm-graph-src\compose.yaml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "tm-graph-tests", "tm-graph-tests\tm-graph-tests.csproj", "{A272266B-0BB2-4573-B4B9-28DC4A754125}"

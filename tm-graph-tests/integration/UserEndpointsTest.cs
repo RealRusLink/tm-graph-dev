@@ -28,7 +28,7 @@ public class UserEndpointsTest : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetMe_ShouldReturnCurrentUser()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -40,7 +40,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(registered, user);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetMe_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -50,7 +50,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeUsername_ShouldPersistOnlyUsername()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -83,7 +83,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal("newname", (await ReadUserAsync(me)).Username);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeUsername_WithInvalidUsername_ShouldReturnBadRequest_AndKeepOldValue()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -98,7 +98,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(registered.Username, stored.Username);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeUsername_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -108,7 +108,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeUsername_WithDuplicateUsername_ShouldReturnConflict()
     {
         await RegisterAndConfirmAsync("firstuser", "first@example.com");
@@ -121,7 +121,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_ShouldVerifyCodeAndPersistNewEmail()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -143,7 +143,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal("changed@example.com", stored.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_WithoutVerificationCookie_ShouldReturnUnauthorized()
     {
         await RegisterAndConfirmAsync();
@@ -153,7 +153,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_ShouldNormalizeEmail()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -170,7 +170,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal("changed@example.com", updated.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_WithDuplicateEmail_ShouldReturnConflict()
     {
         await RegisterAndConfirmAsync("firstuser", "first@example.com");
@@ -183,7 +183,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_WhenVerificationAlreadyInProgress_ShouldReturnConflict()
     {
         await RegisterAndConfirmAsync();
@@ -195,7 +195,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_WithWrongCode_ShouldReturnBadRequest_AndKeepOldEmail()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -210,7 +210,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal("new@example.com", stored.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmail_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -220,7 +220,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangeEmailConfirm_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -230,7 +230,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePassword_ShouldUpdateHashAfterCodeConfirmation()
     {
         await RegisterAndConfirmAsync();
@@ -256,7 +256,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, newPassword.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePassword_WithWrongCode_ShouldReturnBadRequest_AndKeepOldPassword()
     {
         await RegisterAndConfirmAsync();
@@ -273,7 +273,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePassword_WithoutVerificationCookie_ShouldReturnUnauthorized()
     {
         await RegisterAndConfirmAsync();
@@ -285,7 +285,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePassword_WhenVerificationAlreadyInProgress_ShouldReturnConflict()
     {
         await RegisterAndConfirmAsync();
@@ -297,7 +297,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePassword_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -307,7 +307,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePasswordConfirm_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -319,7 +319,7 @@ public class UserEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ChangePasswordConfirm_WithTooShortPassword_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync();

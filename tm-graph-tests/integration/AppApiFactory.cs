@@ -21,7 +21,11 @@ internal sealed class AppApiFactory : WebApplicationFactory<AuthController>, IAs
 
     public FakeEmailSender Email { get; } = new();
 
-    public Task InitializeAsync() => _database.InitializeAsync();
+    public Task InitializeAsync()
+    {
+        Skip.IfNot(PostgresAvailability.IsAvailable, PostgresAvailability.FailureReason);
+        return _database.InitializeAsync();
+    }
 
     public new async Task DisposeAsync()
     {

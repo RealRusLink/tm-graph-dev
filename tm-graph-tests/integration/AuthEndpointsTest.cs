@@ -82,7 +82,7 @@ public class AuthEndpointsTest : IAsyncLifetime
 
     private IServiceScope CreateScope() => _factory.Services.CreateScope();
 
-    [Fact]
+    [SkippableFact]
     public async Task Register_ShouldReturnAcceptedAndSendCode()
     {
         var response = await RegisterAsync();
@@ -105,7 +105,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Null(pending.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Register_ShouldNormalizeEmail()
     {
         await RegisterAsync(email: "New@Example.COM");
@@ -121,7 +121,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal("new@example.com", stored.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldCreateUserAndSession()
     {
         var response = await RegisterAsync();
@@ -154,7 +154,7 @@ public class AuthEndpointsTest : IAsyncLifetime
             DateTime.UtcNow.AddMinutes(121));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldRejectWrongCode_AndKeepUserUnverified()
     {
         await RegisterAsync();
@@ -170,7 +170,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.False(await db.Sessions.AnyAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldBeSingleUse()
     {
         await RegisterAsync();
@@ -187,7 +187,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(1, await db.Users.CountAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldRejectRequestWithoutRegisterCookie()
     {
         using var client = CreateClient(_factory);
@@ -199,7 +199,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RegistrationFlow_ShouldWorkEndToEnd()
     {
         var register = await RegisterAsync("flowuser", "Flow@Example.COM");
@@ -254,7 +254,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Register_ShouldRejectDuplicateEmail()
     {
         await RegisterAsync(username: "first", email: "new@example.com");
@@ -265,7 +265,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Single(_factory.Email.Messages);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Register_ShouldRejectDuplicateUsername()
     {
         await RegisterAsync(username: "newuser", email: "first@example.com");
@@ -276,7 +276,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Single(_factory.Email.Messages);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldAcceptEmail()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -293,7 +293,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(registered.Email, user.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldAcceptEmailInDifferentCase()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -309,7 +309,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(registered.Email, user.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldAcceptUsername()
     {
         var registered = await RegisterAndConfirmAsync();
@@ -326,7 +326,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(registered.Email, user.Email);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldRejectWrongPassword()
     {
         await RegisterAndConfirmAsync();
@@ -340,7 +340,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Contains("Wrong identifier or password", await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldRejectUnknownIdentifier()
     {
         var response = await LoginAsync("missing@example.com");
@@ -349,7 +349,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Contains("Wrong identifier or password", await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldRejectMalformedIdentifier()
     {
         var response = await LoginAsync("not an email or username");
@@ -358,7 +358,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Contains("Invalid identifier", await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldReplaceExistingSession()
     {
         await RegisterAndConfirmAsync();
@@ -385,7 +385,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Login_ShouldUseLongSessionLifetime_WhenRememberMeIsTrue()
     {
         await RegisterAndConfirmAsync();
@@ -405,7 +405,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.True(session.ExpiresAt > DateTime.UtcNow.AddDays(29));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Logout_ShouldRevokeSession()
     {
         await RegisterAndConfirmAsync();
@@ -427,7 +427,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Logout_WithoutSession_ShouldReturnNoContent()
     {
         using var client = CreateClient(_factory);
@@ -437,7 +437,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Logout_ShouldRemoveExpiredSession_AndDeleteCookie()
     {
         await RegisterAndConfirmAsync();
@@ -464,7 +464,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldUseLongSessionLifetime_WhenRememberMeIsTrue()
     {
         await RegisterAndConfirmAsync(rememberMe: true);
@@ -476,7 +476,7 @@ public class AuthEndpointsTest : IAsyncLifetime
         Assert.True(session.ExpiresAt > DateTime.UtcNow.AddDays(29));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Confirm_ShouldUseShortSessionLifetime_WhenRememberMeIsFalse()
     {
         await RegisterAndConfirmAsync(rememberMe: false);

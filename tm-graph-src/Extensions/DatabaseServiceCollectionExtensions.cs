@@ -15,7 +15,7 @@ public static class DatabaseServiceCollectionExtensions
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             var dbConfig = sp.GetRequiredService<IOptions<DbOptions>>();
-            options.UseSqlite(dbConfig.Value.ConnectionString);
+            options.UseNpgsql(dbConfig.Value.ConnectionString);
         });
 
         return services;

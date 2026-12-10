@@ -27,7 +27,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_ShouldPersistConnection()
     {
         await RegisterAndConfirmAsync(_client);
@@ -51,7 +51,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(to.Id, stored.ToId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_ForRootRecords_ShouldSucceed()
     {
         await RegisterAndConfirmAsync(_client);
@@ -66,7 +66,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Single(await GetConnectionsFromAsync(_client, first.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_ToItself_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -79,7 +79,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_WithMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -92,7 +92,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_WithAnotherUsersRecord_ShouldReturnForbidden()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -108,7 +108,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_WithDifferentParents_ShouldReturnBadRequest()
     {
         await RegisterAndConfirmAsync(_client);
@@ -122,7 +122,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_WhenDuplicate_ShouldReturnConflict()
     {
         await RegisterAndConfirmAsync(_client);
@@ -136,7 +136,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateConnection_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -148,7 +148,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsFrom_ShouldReturnConnectionsLeavingRecord()
     {
         await RegisterAndConfirmAsync(_client);
@@ -168,7 +168,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(second.Id, Assert.Single(fromThird).to);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsTo_ShouldReturnConnectionsEnteringRecord()
     {
         await RegisterAndConfirmAsync(_client);
@@ -188,7 +188,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Empty(toFirst);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsFrom_ForAnotherUsersRecord_ShouldReturnForbidden()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -202,7 +202,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsFrom_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -212,7 +212,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsTo_ForAnotherUsersRecord_ShouldReturnForbidden()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -226,7 +226,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsTo_ForMissingRecord_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -236,7 +236,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsFrom_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -246,7 +246,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetConnectionsTo_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -256,7 +256,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenConnections_ShouldReturnConnectionsBetweenChildrenOnly()
     {
         await RegisterAndConfirmAsync(_client);
@@ -282,7 +282,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(child2.Id, single.to);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenConnections_WhenNoConnections_ShouldReturnEmptyList()
     {
         await RegisterAndConfirmAsync(_client);
@@ -296,7 +296,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Empty(connections);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenConnections_ForAnotherUsersParent_ShouldReturnForbidden()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -310,7 +310,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenConnections_ForMissingParent_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -320,7 +320,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetChildrenConnections_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
@@ -330,7 +330,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteConnection_ShouldRemoveConnection()
     {
         await RegisterAndConfirmAsync(_client);
@@ -343,7 +343,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Empty(await GetConnectionsFromAsync(_client, from.Id));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteConnection_ForAnotherUsersConnection_ShouldReturnForbidden()
     {
         await RegisterAndConfirmAsync(_client, "firstuser", "first@example.com");
@@ -362,7 +362,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.True(await db.Connections.AnyAsync(c => c.Id == foreign.connectionId));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteConnection_ForMissingConnection_ShouldReturnNotFound()
     {
         await RegisterAndConfirmAsync(_client);
@@ -372,7 +372,7 @@ public class ConnectionsEndpointsTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteConnection_WithoutSession_ShouldReturnUnauthorized()
     {
         using var anonymous = CreateClient(_factory);
